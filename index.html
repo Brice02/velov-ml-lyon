@@ -1,0 +1,2376 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>vélo'v Lyon</title>
+  <link rel="stylesheet" href="/static/fonts/fonts.css" />
+  <link rel="stylesheet" href="/static/vendor/maplibre-gl.css" />
+  <script src="/static/vendor/maplibre-gl.js"></script>
+  <style>
+    :root {
+      --bg: #f8f7f4;
+      --surface: #ffffff;
+      --surface-alt: #f2f0eb;
+      --ink: #141413;
+      --ink-2: #3b3a37;
+      --muted: #6b6963;
+      --line: rgba(20, 20, 19, 0.11);
+      --line-strong: rgba(20, 20, 19, 0.22);
+      --red: #d91e2a;
+      --red-soft: rgba(217, 30, 42, 0.08);
+      --teal: #0f766e;
+      --ok: #16803c;
+      --ok-bg: #ecfdf3;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --bad: #c81e1e;
+      --bad-bg: #fef2f2;
+      --blue: #1d4ed8;
+      --violet: #6d28d9;
+      --sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      --serif: "Newsreader", Georgia, serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* ---------- Top Navigation Bar (52px) ---------- */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      height: 52px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      padding: 0 20px;
+      gap: 12px;
+    }
+    .nav-brand {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 9px;
+      text-decoration: none;
+      color: var(--ink);
+      justify-self: start;
+      cursor: pointer;
+    }
+    .brand-word {
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: -0.04em;
+      color: var(--red);
+    }
+    .brand-sep {
+      width: 1px;
+      height: 13px;
+      background: var(--line-strong);
+      display: inline-block;
+      transform: translateY(1px);
+    }
+    .brand-city {
+      font-weight: 500;
+      font-size: 0.92rem;
+      color: var(--ink-2);
+      letter-spacing: -0.01em;
+    }
+
+    .nav-links {
+      display: inline-flex;
+      align-items: stretch;
+      height: 52px;
+      gap: 24px;
+      justify-self: center;
+    }
+    .nav-link {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      background: none;
+      border: none;
+      padding: 0 2px;
+      font-family: var(--sans);
+      font-size: 0.89rem;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      text-decoration: none;
+      transition: color 0.18s;
+    }
+    .nav-link:hover { color: var(--ink); }
+    .nav-link.active {
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .nav-link.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background: var(--ink);
+    }
+
+    .nav-right {
+      justify-self: end;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--ink-2);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .live-pill:hover { border-color: var(--line-strong); background: var(--bg); }
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ok);
+      flex-shrink: 0;
+    }
+    .live-dot.stale { background: var(--warn); }
+
+    @media (max-width: 720px) {
+      .nav { padding: 0 12px; grid-template-columns: auto 1fr auto; }
+      .nav-links { gap: 14px; }
+      .brand-sep, .brand-city { display: none; }
+    }
+
+    /* ---------- View 1: Carte Full-Bleed ---------- */
+    #view-carte {
+      position: relative;
+      height: calc(100vh - 52px);
+      width: 100%;
+      overflow: hidden;
+      background: #e9e7e0;
+    }
+    #map-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* MapLibre overrides for crisp minimal look */
+    .maplibregl-ctrl-attrib {
+      font-size: 10px !important;
+      background: rgba(255, 255, 255, 0.72) !important;
+      backdrop-filter: blur(6px);
+      color: var(--muted) !important;
+    }
+    .maplibregl-popup-content {
+      padding: 8px 11px !important;
+      border-radius: 8px !important;
+      border: 1px solid var(--line) !important;
+      box-shadow: 0 4px 18px rgba(20, 20, 19, 0.12) !important;
+      font-family: var(--sans) !important;
+      font-size: 0.8rem !important;
+      color: var(--ink) !important;
+    }
+    .maplibregl-popup-tip { display: none !important; }
+
+    .endpoint-pin {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-family: var(--sans);
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #fff;
+      border: 2.5px solid #fff;
+      box-shadow: 0 3px 12px rgba(20, 20, 19, 0.28);
+      cursor: pointer;
+    }
+    .pin-a { background: var(--ink); }
+    .pin-b { background: var(--red); }
+
+    /* Floating Left Panel (zero nested cards) */
+    .map-sheet {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      z-index: 20;
+      width: 392px;
+      max-height: calc(100% - 32px);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: 0 8px 30px rgba(20, 20, 19, 0.09);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .sheet-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+    .sheet-tab {
+      background: transparent;
+      border: none;
+      padding: 12px 14px;
+      font-family: var(--sans);
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      position: relative;
+      transition: color 0.16s;
+    }
+    .sheet-tab:hover { color: var(--ink); }
+    .sheet-tab.active { color: var(--ink); }
+    .sheet-tab.active::after {
+      content: "";
+      position: absolute;
+      left: 20px;
+      right: 20px;
+      bottom: 0;
+      height: 2px;
+      background: var(--red);
+    }
+
+    .horizon-strip {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--line);
+      background: var(--bg);
+      flex-shrink: 0;
+      overflow-x: auto;
+    }
+    .hz-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: var(--sans);
+      font-size: 0.77rem;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .hz-btn:hover { background: rgba(20, 20, 19, 0.05); }
+    .hz-btn.active {
+      background: var(--ink);
+      color: #fff;
+    }
+
+    .custom-dt-drawer {
+      display: none;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+      gap: 8px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .custom-dt-drawer.open { display: grid; grid-template-columns: 1fr 0.8fr auto; }
+
+    .sheet-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .sheet-foot {
+      padding: 8px 16px;
+      border-top: 1px solid var(--line);
+      font-size: 0.72rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg);
+      flex-shrink: 0;
+    }
+
+    /* Form Controls */
+    .field-lbl {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input[type="text"], input[type="date"], input[type="time"] {
+      width: 100%;
+      height: 36px;
+      padding: 6px 10px;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      font-family: var(--sans);
+      font-size: 0.87rem;
+      color: var(--ink);
+      background: var(--surface);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input:focus { border-color: var(--ink); }
+
+    .ac-wrap { position: relative; }
+    .ac-list {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      z-index: 80;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      box-shadow: 0 10px 26px rgba(20, 20, 19, 0.12);
+      display: none;
+    }
+    .ac-list.open { display: block; }
+    .ac-item {
+      padding: 8px 11px;
+      border-bottom: 1px solid var(--line);
+      cursor: pointer;
+      font-size: 0.83rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ac-item:last-child { border-bottom: none; }
+    .ac-item:hover { background: var(--bg); }
+    .ac-sub { color: var(--muted); font-size: 0.74rem; white-space: nowrap; }
+
+    .btn-ink {
+      height: 36px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 8px;
+      background: var(--ink);
+      color: #fff;
+      font-family: var(--sans);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-ink:hover { background: var(--red); }
+
+    .btn-swap {
+      width: 34px;
+      height: 36px;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background 0.15s;
+    }
+    .btn-swap:hover { background: var(--bg); }
+
+    .quick-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 9px;
+      font-size: 0.78rem;
+    }
+    .txt-link {
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: var(--sans);
+      font-size: 0.78rem;
+      color: var(--muted);
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-color: var(--line-strong);
+      text-underline-offset: 3px;
+    }
+    .txt-link:hover { color: var(--ink); text-decoration-color: var(--ink); }
+
+    .err-msg {
+      display: none;
+      margin-top: 10px;
+      padding: 8px 11px;
+      border-left: 3px solid var(--bad);
+      background: var(--bad-bg);
+      color: var(--bad);
+      font-size: 0.81rem;
+    }
+
+    /* Typography-led Trip Results */
+    .result-section {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+    .trip-summary-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.85rem;
+    }
+    .trip-stop {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: 22px 1fr;
+      gap: 10px;
+    }
+    .trip-stop:last-child { border-bottom: none; padding-bottom: 2px; }
+    .stop-tag {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      margin-top: 2px;
+    }
+    .stop-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .stop-title { font-weight: 600; font-size: 0.93rem; }
+    .stop-addr { font-size: 0.76rem; color: var(--muted); margin-top: 1px; }
+    .stop-metric-row {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .big-stat { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; }
+    .stat-label { font-size: 0.81rem; color: var(--ink-2); }
+    .alt-suggest {
+      margin-top: 7px;
+      font-size: 0.78rem;
+      color: var(--ink-2);
+      padding-left: 8px;
+      border-left: 2px solid var(--warn);
+    }
+    .alt-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: var(--sans);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    /* Typography-led Station Results */
+    .st-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .st-name { font-size: 1.08rem; font-weight: 700; letter-spacing: -0.015em; margin: 0; }
+    .st-meta { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .st-meteo { font-size: 0.78rem; color: var(--ink-2); white-space: nowrap; }
+
+    .st-trio {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      margin-top: 14px;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+    .st-col {
+      padding: 11px 8px 11px 0;
+      border-right: 1px solid var(--line);
+    }
+    .st-col:not(:first-child) { padding-left: 11px; }
+    .st-col:last-child { border-right: none; padding-right: 0; }
+    .st-col-lbl { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+    .st-col-num { font-size: 1.45rem; font-weight: 700; margin: 2px 0 4px; }
+    .mini-track { height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; }
+    .mini-fill { height: 100%; transition: width 0.35s var(--ease); }
+
+    .curve-wrap { margin-top: 14px; }
+    .curve-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    svg.st-curve { width: 100%; height: 108px; display: block; overflow: visible; }
+
+    .nearby-list { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+    .nearby-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 4px;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .nearby-row:last-child { border-bottom: none; }
+    .nearby-row:hover { background: var(--bg); }
+
+    /* Map Floating Overlays (right / bottom) */
+    .map-filters {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      z-index: 15;
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 2px;
+      box-shadow: 0 2px 12px rgba(20, 20, 19, 0.08);
+    }
+    .mf-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: var(--sans);
+      font-size: 0.77rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .mf-btn.active { background: var(--ink); color: #fff; }
+
+    .map-bottom-right {
+      position: absolute;
+      bottom: 24px;
+      right: 16px;
+      z-index: 15;
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+    }
+    .style-switch {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 2px;
+      box-shadow: 0 2px 12px rgba(20, 20, 19, 0.08);
+    }
+    .zoom-col {
+      display: flex;
+      flex-direction: column;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 12px rgba(20, 20, 19, 0.08);
+    }
+    .z-btn {
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-bottom: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .z-btn:last-child { border-bottom: none; }
+    .z-btn:hover { background: var(--bg); }
+
+    .map-legend {
+      position: absolute;
+      bottom: 24px;
+      left: 422px;
+      z-index: 15;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 5px 11px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.74rem;
+      font-weight: 500;
+      color: var(--ink-2);
+      box-shadow: 0 2px 10px rgba(20, 20, 19, 0.07);
+    }
+    .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+    .leg-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+    @media (max-width: 900px) {
+      #view-carte { height: auto; min-height: calc(100vh - 52px); display: flex; flex-direction: column; }
+      #map-canvas { position: relative; height: 46vh; }
+      .map-sheet { position: relative; top: 0; left: 0; width: 100%; max-height: none; border-radius: 0; border-left: none; border-right: none; }
+      .map-legend { display: none; }
+      .map-bottom-right { bottom: auto; top: calc(46vh - 46px); }
+    }
+
+    /* ---------- View 2: Le projet (Editorial Longform) ---------- */
+    #view-projet {
+      display: none;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 44px 24px 76px;
+    }
+    .proj-kicker {
+      font-size: 0.76rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--red);
+      margin-bottom: 10px;
+    }
+    .proj-h1 {
+      font-family: var(--serif);
+      font-size: clamp(2rem, 3.6vw, 2.75rem);
+      font-weight: 500;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      margin: 0 0 16px;
+    }
+    .proj-lead {
+      font-size: 1.06rem;
+      line-height: 1.6;
+      color: var(--ink-2);
+      max-width: 68ch;
+      margin: 0 0 28px;
+    }
+
+    .kpi-ribbon {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--ink);
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 44px;
+    }
+    @media (max-width: 680px) { .kpi-ribbon { grid-template-columns: 1fr 1fr; } }
+    .kpi-cell {
+      padding: 16px 14px 16px 0;
+      border-right: 1px solid var(--line);
+    }
+    .kpi-cell:not(:first-child) { padding-left: 14px; }
+    .kpi-cell:last-child { border-right: none; }
+    .kpi-cell-val { font-family: var(--mono); font-size: 1.45rem; font-weight: 600; }
+    .kpi-cell-lbl { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
+
+    .proj-sec { margin-bottom: 44px; }
+    .proj-h2 {
+      font-family: var(--serif);
+      font-size: 1.48rem;
+      font-weight: 500;
+      letter-spacing: -0.015em;
+      margin: 0 0 12px;
+    }
+    .proj-p {
+      font-size: 0.95rem;
+      line-height: 1.65;
+      color: var(--ink-2);
+      max-width: 72ch;
+      margin: 0 0 14px;
+    }
+
+    table.ed-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.87rem;
+      margin-top: 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+    table.ed-table th, table.ed-table td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+    }
+    table.ed-table th {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      background: var(--bg);
+      font-weight: 600;
+    }
+    table.ed-table tr:last-child td { border-bottom: none; }
+
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      padding: 18px 20px;
+      margin-top: 16px;
+    }
+
+    .proj-actions {
+      display: flex;
+      gap: 18px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+      font-size: 0.92rem;
+    }
+    .proj-action-link {
+      font-weight: 600;
+      color: var(--ink);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      cursor: pointer;
+    }
+    .proj-action-link:hover { color: var(--red); }
+
+    /* ---------- View 3: Labo 2025 (/dev) ---------- */
+    #view-dev {
+      display: none;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 24px 24px 56px;
+    }
+    .lab-panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+    .dev-grid-top {
+      display: grid;
+      grid-template-columns: 2fr 1fr 0.8fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+    @media (max-width: 820px) { .dev-grid-top { grid-template-columns: 1fr; } }
+
+    .chip-btn {
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-family: var(--sans);
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .chip-btn:hover { background: var(--bg); color: var(--ink); }
+    .chip-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+    .model-switch { display: flex; flex-wrap: wrap; gap: 6px; }
+    .model-btn {
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 7px 11px;
+      border-radius: 7px;
+      font-family: var(--sans);
+      font-size: 0.81rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .model-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    @media (max-width: 820px) { .compare-grid { grid-template-columns: 1fr; } }
+
+    .metrics-trio { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 12px 0; }
+    .metric-box {
+      border: 1px solid var(--line);
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .metric-label { font-size: 0.71rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; }
+    .metric-val { font-family: var(--mono); font-size: 1.45rem; font-weight: 700; margin-top: 2px; }
+    .ecart-good { background: var(--ok-bg); color: var(--ok); }
+    .ecart-mid { background: var(--warn-bg); color: var(--warn); }
+    .ecart-high { background: var(--bad-bg); color: var(--bad); }
+
+    .interval-line {
+      font-size: 0.8rem;
+      color: var(--ink-2);
+      background: var(--bg);
+      border-left: 2px solid var(--blue);
+      padding: 6px 10px;
+      margin-bottom: 10px;
+    }
+    .bars { display: grid; gap: 6px; margin-bottom: 10px; font-size: 0.79rem; }
+    .bar-row { display: grid; grid-template-columns: 56px 1fr 54px; align-items: center; gap: 8px; }
+    .bar-track { height: 7px; background: var(--line); border-radius: 999px; overflow: hidden; }
+    .bar-fill-pred { height: 100%; background: var(--blue); }
+    .bar-fill-real { height: 100%; background: var(--ink); }
+
+    table.cmp-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin-top: 8px; }
+    table.cmp-table th, table.cmp-table td { padding: 9px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+    table.cmp-table th { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    table.cmp-table tr.cmp-row { cursor: pointer; }
+    table.cmp-table tr.cmp-row:hover { background: var(--bg); }
+    table.cmp-table tr.cmp-row.selected { background: #eff6ff; font-weight: 600; }
+
+    .badge-txt {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .b-ok { background: var(--ok-bg); color: var(--ok); }
+    .b-warn { background: var(--warn-bg); color: var(--warn); }
+    .b-bad { background: var(--bad-bg); color: var(--bad); }
+
+    .chart-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
+    .legend { display: flex; gap: 14px; font-size: 0.79rem; color: var(--muted); margin-bottom: 6px; flex-wrap: wrap; }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 16px; height: 3px; display: inline-block; }
+    svg.dev-chart { width: 100%; height: 260px; display: block; }
+
+    details.json-box {
+      background: #141413;
+      color: #e5e5e0;
+      border-radius: 10px;
+      padding: 13px 16px;
+      font-size: 0.81rem;
+    }
+    details.json-box summary { cursor: pointer; font-weight: 600; }
+    details.json-box pre {
+      margin: 10px 0 0;
+      max-height: 290px;
+      overflow: auto;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <a class="nav-brand" data-route="carte">
+      <span class="brand-word">vélo'v</span>
+      <span class="brand-sep" aria-hidden="true"></span>
+      <span class="brand-city">Lyon</span>
+    </a>
+
+    <nav class="nav-links" aria-label="Navigation principale">
+      <button id="nav-carte" class="nav-link active" type="button" data-route="carte">Carte</button>
+      <button id="nav-projet" class="nav-link" type="button" data-route="projet">Le projet</button>
+      <button id="nav-dev" class="nav-link" type="button" data-route="dev">Labo</button>
+    </nav>
+
+    <div class="nav-right">
+      <button id="live-status-btn" class="live-pill" type="button" title="Rafraîchir les données Grand Lyon">
+        <span id="live-dot" class="live-dot"></span>
+        <span id="live-status-txt" class="mono">En direct</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== 1. CARTE & TEMPS RÉEL ==================== -->
+  <section id="view-carte">
+    <div id="map-canvas" aria-label="Carte des stations Vélo'v de Lyon"></div>
+
+    <aside class="map-sheet">
+      <div class="sheet-tabs" role="tablist">
+        <button id="tab-trip" class="sheet-tab active" type="button" data-stab="trip">Itinéraire</button>
+        <button id="tab-station" class="sheet-tab" type="button" data-stab="station">Station</button>
+      </div>
+
+      <div class="horizon-strip" role="group" aria-label="Horizon de prévision">
+        <button class="hz-btn active" type="button" data-hz="now">Maintenant</button>
+        <button class="hz-btn" type="button" data-hz="h30">+30 min</button>
+        <button class="hz-btn" type="button" data-hz="h60">+1 h</button>
+        <button class="hz-btn" type="button" data-hz="tomorrow">Demain</button>
+        <button id="hz-date-btn" class="hz-btn" type="button" data-hz="custom">Date</button>
+      </div>
+
+      <div id="custom-dt-drawer" class="custom-dt-drawer">
+        <input id="live-date-inp" type="date" />
+        <input id="live-time-inp" type="time" />
+        <button id="live-dt-apply" class="btn-ink" type="button">OK</button>
+      </div>
+
+      <div class="sheet-body">
+        <div id="live-error" class="err-msg"></div>
+
+        <!-- Onglet Itinéraire -->
+        <div id="pane-trip">
+          <form id="live-trip-form" style="display: grid; gap: 9px;">
+            <div style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end;">
+              <div class="ac-wrap">
+                <label class="field-lbl" for="live-dep-input">Départ</label>
+                <input id="live-dep-input" type="text" autocomplete="off" placeholder="Station de départ..." />
+                <div id="live-dep-ac" class="ac-list"></div>
+              </div>
+              <button id="live-swap-btn" class="btn-swap" type="button" title="Inverser">⇅</button>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end;">
+              <div class="ac-wrap">
+                <label class="field-lbl" for="live-arr-input">Arrivée</label>
+                <input id="live-arr-input" type="text" autocomplete="off" placeholder="Station d'arrivée..." />
+                <div id="live-arr-ac" class="ac-list"></div>
+              </div>
+              <button class="btn-ink" type="submit">Calculer</button>
+            </div>
+          </form>
+
+          <div class="quick-links">
+            <button id="q-trip-1" class="txt-link" type="button">Masséna → Debourg</button>
+            <button id="q-trip-2" class="txt-link" type="button">Part-Dieu → Bellecour</button>
+            <button id="q-trip-3" class="txt-link" type="button">Perrache → INSA</button>
+          </div>
+
+          <div id="live-trip-result" class="result-section" style="display: none;">
+            <div class="trip-summary-bar">
+              <strong id="lt-dist-dur" class="mono">-</strong>
+              <span id="lt-time-meteo" style="color: var(--muted);"></span>
+            </div>
+
+            <div class="trip-stop">
+              <span class="stop-tag" style="background: var(--ink);">A</span>
+              <div>
+                <div class="stop-head">
+                  <span id="lt-dep-name" class="stop-title">-</span>
+                  <span id="lt-dep-time" class="mono" style="font-size: 0.78rem; color: var(--muted);">-</span>
+                </div>
+                <div id="lt-dep-addr" class="stop-addr"></div>
+                <div class="stop-metric-row">
+                  <span id="lt-dep-val" class="big-stat mono">-</span>
+                  <span id="lt-dep-detail" class="stat-label">-</span>
+                  <span id="lt-dep-state" style="font-size: 0.78rem; font-weight: 600; margin-left: auto;"></span>
+                </div>
+                <div id="lt-dep-alt"></div>
+              </div>
+            </div>
+
+            <div class="trip-stop">
+              <span class="stop-tag" style="background: var(--red);">B</span>
+              <div>
+                <div class="stop-head">
+                  <span id="lt-arr-name" class="stop-title">-</span>
+                  <span id="lt-arr-time" class="mono" style="font-size: 0.78rem; color: var(--muted);">-</span>
+                </div>
+                <div id="lt-arr-addr" class="stop-addr"></div>
+                <div class="stop-metric-row">
+                  <span id="lt-arr-val" class="big-stat mono">-</span>
+                  <span id="lt-arr-detail" class="stat-label">-</span>
+                  <span id="lt-arr-state" style="font-size: 0.78rem; font-weight: 600; margin-left: auto;"></span>
+                </div>
+                <div id="lt-arr-alt"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Onglet Station -->
+        <div id="pane-station" style="display: none;">
+          <form id="live-st-form" style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end;">
+            <div class="ac-wrap">
+              <label class="field-lbl" for="live-st-input">Station</label>
+              <input id="live-st-input" type="text" autocomplete="off" placeholder="Nom ou cliquez sur la carte..." />
+              <div id="live-st-ac" class="ac-list"></div>
+            </div>
+            <button class="btn-ink" type="submit">Voir</button>
+          </form>
+
+          <div class="quick-links">
+            <button class="txt-link q-st-link" type="button" data-sid="3014">Part-Dieu</button>
+            <button class="txt-link q-st-link" type="button" data-sid="2002">Bellecour</button>
+            <button class="txt-link q-st-link" type="button" data-sid="10002">INSA</button>
+            <button class="txt-link q-st-link" type="button" data-sid="6007">Masséna</button>
+          </div>
+
+          <div id="live-st-result" class="result-section" style="display: none;">
+            <div class="st-head">
+              <div>
+                <h2 id="ls-name" class="st-name">-</h2>
+                <div id="ls-meta" class="st-meta">-</div>
+              </div>
+              <div id="ls-meteo" class="st-meteo mono">-</div>
+            </div>
+
+            <div class="st-trio">
+              <div class="st-col">
+                <div class="st-col-lbl">Classiques</div>
+                <div id="ls-meca" class="st-col-num mono">-</div>
+                <div class="mini-track"><div id="ls-meca-bar" class="mini-fill" style="background: var(--ink); width: 0%;"></div></div>
+              </div>
+              <div class="st-col">
+                <div class="st-col-lbl">Électriques</div>
+                <div id="ls-elec" class="st-col-num mono" style="color: var(--teal);">-</div>
+                <div class="mini-track"><div id="ls-elec-bar" class="mini-fill" style="background: var(--teal); width: 0%;"></div></div>
+              </div>
+              <div class="st-col">
+                <div class="st-col-lbl">Bornes libres</div>
+                <div id="ls-docks" class="st-col-num mono">-</div>
+                <div class="mini-track"><div id="ls-docks-bar" class="mini-fill" style="background: var(--muted); width: 0%;"></div></div>
+              </div>
+            </div>
+
+            <div class="curve-wrap">
+              <div class="curve-head">
+                <span id="ls-curve-title">Profil prévu (vélos disponibles)</span>
+                <span id="ls-curve-val" class="mono" style="color: var(--ink); font-weight: 600;"></span>
+              </div>
+              <svg id="ls-curve-svg" class="st-curve" viewBox="0 0 340 108"></svg>
+            </div>
+
+            <div id="ls-nearby" class="nearby-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sheet-foot">
+        <span id="sheet-foot-left">Grand Lyon GBFS · Open-Meteo · OSRM</span>
+        <span id="sheet-foot-right" class="mono">-</span>
+      </div>
+    </aside>
+
+    <!-- Map Filter & Layer Controls -->
+    <div class="map-filters" role="group" aria-label="Filtre de disponibilité">
+      <button class="mf-btn active" type="button" data-filter="total">Tous</button>
+      <button class="mf-btn" type="button" data-filter="meca">Classiques</button>
+      <button class="mf-btn" type="button" data-filter="elec">Électriques</button>
+      <button class="mf-btn" type="button" data-filter="docks">Bornes</button>
+    </div>
+
+    <div class="map-legend">
+      <span class="leg-item"><span class="leg-dot" style="background: var(--ok);"></span>4+</span>
+      <span class="leg-item"><span class="leg-dot" style="background: var(--warn);"></span>1–3</span>
+      <span class="leg-item"><span class="leg-dot" style="background: var(--bad);"></span>0</span>
+    </div>
+
+    <div class="map-bottom-right">
+      <div class="style-switch" role="group" aria-label="Fond de carte">
+        <button class="mf-btn active" type="button" data-style="positron">Clair</button>
+        <button class="mf-btn" type="button" data-style="bright">Rue</button>
+        <button class="mf-btn" type="button" data-style="dark">Sombre</button>
+      </div>
+      <div class="zoom-col">
+        <button id="m-zoom-in" class="z-btn" type="button" title="Zoomer">+</button>
+        <button id="m-zoom-out" class="z-btn" type="button" title="Dézoomer">−</button>
+        <button id="m-zoom-reset" class="z-btn" type="button" title="Recentrer sur Lyon">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. PAGE LE PROJET ==================== -->
+  <section id="view-projet">
+    <div class="proj-kicker">Mémoire M2 · Mobilité urbaine</div>
+    <h1 class="proj-h1">Prévoir la disponibilité des Vélo'v dans la métropole de Lyon</h1>
+    <p class="proj-lead">
+      Un pipeline statistique complet entraîné sur trois années de relevés toutes les 30 minutes (2023–2025), couplé aux flux ouverts du Grand Lyon, aux prévisions météorologiques locales et au calcul d'itinéraire cyclable.
+    </p>
+
+    <div class="kpi-ribbon">
+      <div class="kpi-cell">
+        <div class="kpi-cell-val">21,7 M</div>
+        <div class="kpi-cell-lbl">Relevés (2023–2025)</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-cell-val">423 → 457</div>
+        <div class="kpi-cell-lbl">Stations modélisées / actives</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-cell-val">30 min</div>
+        <div class="kpi-cell-lbl">Résolution temporelle</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-cell-val">0,81 vélo</div>
+        <div class="kpi-cell-lbl">Erreur moyenne à H−30</div>
+      </div>
+    </div>
+
+    <div class="proj-sec">
+      <h2 class="proj-h2">Données et variables explicatives</h2>
+      <p class="proj-p">
+        Le jeu historique rassemble 21 717 657 observations sur la période 2023–2025. L'entraînement porte exclusivement sur 2023–2024 et l'évaluation hors échantillon sur l'année 2025 complète, avec séparation stricte des vélos mécaniques et électriques.
+      </p>
+      <table class="ed-table">
+        <thead>
+          <tr><th>Famille</th><th>Source</th><th>Variables construites</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Historique stations</strong></td><td>Grand Lyon / Hugging Face</td><td class="mono">profil horaire, lags J−1 et J−7, moyenne glissante 7 j</td></tr>
+          <tr><td><strong>Météo locale</strong></td><td>Open-Meteo (horaire Lyon)</td><td class="mono">température, précipitations horaires, saison</td></tr>
+          <tr><td><strong>Calendrier</strong></td><td>Ministère Éducation (Zone A)</td><td class="mono">vacances académie de Lyon, jours fériés, week-end</td></tr>
+          <tr><td><strong>Topographie</strong></td><td>Référentiel enrichi</td><td class="mono">altitude (m), capacité bornes, profil d'usage (KMeans)</td></tr>
+          <tr><td><strong>Rééquilibrage</strong></td><td>Heuristique flux</td><td class="mono">camions (|Δ| ≥ 8 vélos sans location correspondante)</td></tr>
+          <tr><td><strong>Voisinage spatial</strong></td><td>cKDTree métrique</td><td class="mono">taux pondérés 1/d des 3, 5 et 10 plus proches stations</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="proj-sec">
+      <h2 class="proj-h2">Progression des modèles sur l'année test 2025</h2>
+      <p class="proj-p">
+        Le passage des variables calendaires et météo seules aux modèles temporels (lags, profils station et voisinage KNN) puis à la prédiction de variation Δy réduit l'erreur absolue moyenne (MAE, vélos mécaniques) d'un facteur 4,5.
+      </p>
+
+      <div class="chart-card">
+        <svg viewBox="0 0 760 218" style="width: 100%; height: auto; display: block;">
+          <g font-family="DM Sans, sans-serif" font-size="12" fill="#141413">
+            <text x="0" y="28" font-weight="600">Ridge (variables simples)</text>
+            <rect x="220" y="14" width="440" height="18" rx="3" fill="#e5e3dc"/>
+            <text x="670" y="28" font-family="JetBrains Mono, monospace" font-size="12">3,88 · R² 0,081</text>
+
+            <text x="0" y="68" font-weight="600">HistGB J+1 (Poisson)</text>
+            <rect x="220" y="54" width="314" height="18" rx="3" fill="#b45309" opacity="0.82"/>
+            <text x="544" y="68" font-family="JetBrains Mono, monospace" font-size="12">2,77 · R² 0,458</text>
+
+            <text x="0" y="108" font-weight="600">LightGBM J+1 (Tweedie, 1M)</text>
+            <rect x="220" y="94" width="308" height="18" rx="3" fill="#1d4ed8" opacity="0.85"/>
+            <text x="538" y="108" font-family="JetBrains Mono, monospace" font-size="12">2,72 · R² 0,471</text>
+
+            <text x="0" y="148" font-weight="600">LightGBM H−1h Δy + KNN</text>
+            <rect x="220" y="134" width="135" height="18" rx="3" fill="#6d28d9"/>
+            <text x="365" y="148" font-family="JetBrains Mono, monospace" font-size="12">1,19 · R² 0,860</text>
+
+            <text x="0" y="188" font-weight="600">LightGBM H−30 Δy + KNN</text>
+            <rect x="220" y="174" width="96" height="18" rx="3" fill="#16803c"/>
+            <text x="326" y="188" font-family="JetBrains Mono, monospace" font-size="12" font-weight="600">0,85 · R² 0,922</text>
+          </g>
+        </svg>
+      </div>
+
+      <table class="ed-table" style="margin-top: 14px;">
+        <thead>
+          <tr><th>Modèle</th><th>Horizon</th><th>MAE Méca</th><th>RMSE Méca</th><th>R² Méca</th></tr>
+        </thead>
+        <tbody class="mono">
+          <tr><td style="font-family: var(--sans);">1. Ridge (simple)</td><td>J+1</td><td>3,88</td><td>4,95</td><td>0,081</td></tr>
+          <tr><td style="font-family: var(--sans);">2. HistGB J+1 (Poisson)</td><td>J+1</td><td>2,77</td><td>3,80</td><td>0,458</td></tr>
+          <tr><td style="font-family: var(--sans);">3. LightGBM J+1 (Tweedie)</td><td>J+1</td><td>2,72</td><td>3,76</td><td>0,471</td></tr>
+          <tr><td style="font-family: var(--sans);">4. LightGBM H−1h Δy + KNN</td><td>1 h</td><td>1,19</td><td>1,93</td><td>0,860</td></tr>
+          <tr><td style="font-family: var(--sans);">5. LightGBM H−30 Δy + KNN</td><td>30 min</td><td>0,85</td><td>1,44</td><td>0,922</td></tr>
+        </tbody>
+      </table>
+      <p class="proj-p" style="margin-top: 12px;">
+        Sur 5 classes opérationnelles (de station vide à pleine), <strong>LightGBM H−30 Δy</strong> atteint <strong>76,7 %</strong> d'exactitude (<strong>97,4 %</strong> à ±1 classe, rappel de la classe vide à <strong>81,6 %</strong>) et bat la persistance naïve de <strong>11,0 %</strong> en RMSE à 30 min (<strong>15,8 %</strong> à 1 h). L'ajout de variables cycliques sin/cos et d'un modèle en deux temps porte la MAE à <strong>0,81</strong> vélo mécanique et <strong>0,80</strong> vélo électrique à 30 min.
+      </p>
+    </div>
+
+    <div class="proj-sec">
+      <h2 class="proj-h2">Chaîne temps réel</h2>
+      <p class="proj-p">
+        Pour répondre à des trajets immédiats ou du lendemain, chaque horizon sélectionne automatiquement le modèle adapté : relevé direct pour l'instant présent, variations Δy + KNN sur l'état instantané à +30 min et +1 h, et profils recalés par la météo à 7 jours au-delà.
+      </p>
+      <div class="chart-card">
+        <svg viewBox="0 0 780 96" style="width: 100%; height: auto; display: block;">
+          <g font-family="DM Sans, sans-serif" font-size="12" fill="#141413">
+            <rect x="4" y="14" width="180" height="68" rx="6" fill="#f8f7f4" stroke="#141413" stroke-opacity="0.22"/>
+            <text x="16" y="38" font-weight="700">Flux ouverts Lyon</text>
+            <text x="16" y="57" font-size="11" fill="#6b6963">GBFS (20s) · Open-Meteo · OSRM</text>
+
+            <line x1="184" y1="48" x2="236" y2="48" stroke="#141413" stroke-width="1.5"/>
+            <polygon points="236,44 244,48 236,52" fill="#141413"/>
+
+            <rect x="246" y="14" width="245" height="68" rx="6" fill="#f8f7f4" stroke="#141413" stroke-opacity="0.22"/>
+            <text x="258" y="38" font-weight="700">Moteur LightGBM + cKDTree</text>
+            <text x="258" y="57" font-size="11" fill="#6b6963">457 stations vectorisées en &lt; 30 ms</text>
+
+            <line x1="491" y1="48" x2="543" y2="48" stroke="#141413" stroke-width="1.5"/>
+            <polygon points="543,44 551,48 543,52" fill="#141413"/>
+
+            <rect x="553" y="14" width="222" height="68" rx="6" fill="#141413"/>
+            <text x="565" y="38" font-weight="700" fill="#ffffff">Carte &amp; Itinéraire</text>
+            <text x="565" y="57" font-size="11" fill="#d4d2cb">Départ à T0 · Arrivée à T0 + trajet</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <div class="proj-sec">
+      <h2 class="proj-h2">Limites observées</h2>
+      <p class="proj-p">
+        Deux facteurs structurels bornent la précision : le rééquilibrage brutal par camions (environ <strong>8,8 %</strong> des fenêtres, où le filtrage réduit la MAE hors chocs de <strong>0,726</strong> à <strong>0,703</strong>) et la dérive de la flotte électrique au fil de l'année 2025, corrigée par un réentraînement glissant sur 12 mois qui fait passer le R² électrique de <strong>0,251</strong> à <strong>0,480</strong> au 4e trimestre. Géographiquement, les stations résidentielles ont une erreur sous <strong>1 vélo</strong>, quand les grands pôles (INSA, Part-Dieu Villette) atteignent <strong>5 à 6 vélos</strong>.
+      </p>
+    </div>
+
+    <div class="proj-actions">
+      <a class="proj-action-link" data-route="carte">Ouvrir la carte temps réel</a>
+      <a class="proj-action-link" data-route="dev">Comparer les 5 modèles sur 2025</a>
+    </div>
+  </section>
+
+  <!-- ==================== 3. LABO 2025 (/dev) ==================== -->
+  <section id="view-dev">
+    <div class="lab-panel">
+      <form id="predict-form" class="dev-grid-top">
+        <div class="ac-wrap">
+          <label class="field-lbl" for="station-input">Station Vélo'v (jeu de test 2025)</label>
+          <input id="station-input" type="text" autocomplete="off" placeholder="Rechercher une station..." />
+          <div id="station-dropdown" class="ac-list"></div>
+        </div>
+        <div>
+          <label class="field-lbl" for="date-input">Date (2025)</label>
+          <input id="date-input" type="date" min="2025-01-01" max="2025-12-31" value="2025-05-14" required />
+        </div>
+        <div>
+          <label class="field-lbl" for="time-input">Heure</label>
+          <input id="time-input" type="time" value="13:24" required />
+        </div>
+        <button id="submit-btn" class="btn-ink" type="submit">Comparer</button>
+      </form>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px;">
+        <span style="font-size: 0.78rem; color: var(--muted); font-weight: 600;">Cas tests :</span>
+        <button class="chip-btn preset-btn" type="button" data-sid="3014" data-date="2025-05-14" data-time="13:24">Part-Dieu · 14 mai 13h24</button>
+        <button class="chip-btn preset-btn" type="button" data-sid="10002" data-date="2025-06-10" data-time="08:30">INSA · 10 juin 08h30</button>
+        <button class="chip-btn preset-btn" type="button" data-sid="4001" data-date="2025-09-20" data-time="18:15">Croix-Rousse · 20 sept 18h15</button>
+      </div>
+    </div>
+
+    <div id="error-box" class="err-msg" style="margin-bottom: 14px;"></div>
+
+    <div id="results-area" style="display: none;">
+      <div class="lab-panel" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div>
+          <h2 id="res-station-name" style="margin: 0; font-size: 1.1rem;"></h2>
+          <div id="res-subtitle" style="color: var(--muted); font-size: 0.82rem; margin-top: 2px;"></div>
+        </div>
+        <div id="res-tags" class="mono" style="font-size: 0.77rem; color: var(--ink-2);"></div>
+      </div>
+
+      <div class="lab-panel" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;">
+        <div class="model-switch" role="group" aria-label="Sélection du modèle">
+          <button class="model-btn" type="button" data-model="ridge"><i class="dot" style="background: #94a3b8;"></i>1. Ridge (simple)</button>
+          <button class="model-btn" type="button" data-model="hgb_j1"><i class="dot" style="background: #d97706;"></i>2. HistGB J+1</button>
+          <button class="model-btn active" type="button" data-model="lgb_j1"><i class="dot" style="background: #1d4ed8;"></i>3. LightGBM J+1</button>
+          <button class="model-btn" type="button" data-model="lgb_h60"><i class="dot" style="background: #6d28d9;"></i>4. LightGBM H-1h Δy + KNN</button>
+          <button class="model-btn" type="button" data-model="lgb_h30"><i class="dot" style="background: #16803c;"></i>5. LightGBM H-30 Δy + KNN</button>
+        </div>
+        <span id="active-model-badge" class="mono" style="font-size: 0.78rem; color: var(--muted);"></span>
+      </div>
+
+      <div class="compare-grid">
+        <div class="lab-panel" style="margin-bottom: 0;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="margin: 0; font-size: 0.98rem;">Vélos mécaniques</h3>
+            <span id="meca-cap" class="mono" style="font-size: 0.78rem; color: var(--muted);"></span>
+          </div>
+          <div class="metrics-trio">
+            <div class="metric-box"><div class="metric-label">Prédit</div><div id="meca-pred" class="metric-val" style="color: var(--blue);">-</div></div>
+            <div class="metric-box"><div class="metric-label">Réalité</div><div id="meca-real" class="metric-val">-</div></div>
+            <div id="meca-ecart-box" class="metric-box"><div class="metric-label">Écart</div><div id="meca-ecart" class="metric-val">-</div></div>
+          </div>
+          <div id="meca-interval" class="interval-line"></div>
+          <div class="bars">
+            <div class="bar-row"><span>Prédit</span><div class="bar-track"><div id="meca-bar-pred" class="bar-fill-pred"></div></div><span id="meca-bar-pred-txt" class="mono"></span></div>
+            <div class="bar-row"><span>Réalité</span><div class="bar-track"><div id="meca-bar-real" class="bar-fill-real"></div></div><span id="meca-bar-real-txt" class="mono"></span></div>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 0.81rem; padding-top: 8px; border-top: 1px solid var(--line);">
+            <span>État prédit : <strong id="meca-etat-pred"></strong> · Réel : <strong id="meca-etat-real"></strong></span>
+            <span id="meca-etat-badge" class="badge-txt"></span>
+          </div>
+        </div>
+
+        <div class="lab-panel" style="margin-bottom: 0;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="margin: 0; font-size: 0.98rem;">Vélos électriques</h3>
+            <span id="elec-cap" class="mono" style="font-size: 0.78rem; color: var(--muted);"></span>
+          </div>
+          <div class="metrics-trio">
+            <div class="metric-box"><div class="metric-label">Prédit</div><div id="elec-pred" class="metric-val" style="color: var(--blue);">-</div></div>
+            <div class="metric-box"><div class="metric-label">Réalité</div><div id="elec-real" class="metric-val">-</div></div>
+            <div id="elec-ecart-box" class="metric-box"><div class="metric-label">Écart</div><div id="elec-ecart" class="metric-val">-</div></div>
+          </div>
+          <div id="elec-interval" class="interval-line"></div>
+          <div class="bars">
+            <div class="bar-row"><span>Prédit</span><div class="bar-track"><div id="elec-bar-pred" class="bar-fill-pred"></div></div><span id="elec-bar-pred-txt" class="mono"></span></div>
+            <div class="bar-row"><span>Réalité</span><div class="bar-track"><div id="elec-bar-real" class="bar-fill-real"></div></div><span id="elec-bar-real-txt" class="mono"></span></div>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 0.81rem; padding-top: 8px; border-top: 1px solid var(--line);">
+            <span>État prédit : <strong id="elec-etat-pred"></strong> · Réel : <strong id="elec-etat-real"></strong></span>
+            <span id="elec-etat-badge" class="badge-txt"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="lab-panel">
+        <h3 style="margin: 0 0 8px; font-size: 0.98rem;">Comparaison directe des 5 modèles face à la réalité</h3>
+        <table class="cmp-table mono">
+          <thead>
+            <tr>
+              <th>Modèle</th><th>Méca prédit (Réel)</th><th>Écart Méca</th><th>MAE jour Méca</th>
+              <th>Élec prédit (Réel)</th><th>Écart Élec</th><th>MAE jour Élec</th>
+            </tr>
+          </thead>
+          <tbody id="cmp-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="lab-panel">
+        <div class="chart-header">
+          <div>
+            <h3 style="margin: 0; font-size: 0.98rem;">Courbe 24 heures : Prédictions vs Réalité</h3>
+            <div id="day-mae-txt" class="mono" style="font-size: 0.79rem; color: var(--muted); margin-top: 2px;"></div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.81rem; font-weight: 600; cursor: pointer;">
+              <input id="overlay-check" type="checkbox" checked /> Superposer les 5 modèles
+            </label>
+            <div style="display: flex; gap: 6px;">
+              <button class="chip-btn tab-btn active" type="button" data-kind="meca">Mécaniques</button>
+              <button class="chip-btn tab-btn" type="button" data-kind="elec">Électriques</button>
+            </div>
+          </div>
+        </div>
+        <div id="chart-legend" class="legend"></div>
+        <svg id="day-chart" class="dev-chart" viewBox="0 0 920 260"></svg>
+      </div>
+
+      <div class="lab-panel">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+          <div>
+            <h3 style="margin: 0; font-size: 0.98rem;">Benchmark Trajet 2025</h3>
+            <div id="dev-trip-meta" class="mono" style="font-size: 0.79rem; color: var(--muted); margin-top: 2px;"></div>
+          </div>
+          <button id="trip-preset-btn" class="chip-btn" type="button">Masséna → Debourg · 14 mai 08h30</button>
+        </div>
+        <form id="trip-form" style="display: grid; grid-template-columns: 1.4fr 1.4fr 0.9fr 0.7fr auto; gap: 10px; align-items: end; margin-bottom: 10px;">
+          <div class="ac-wrap">
+            <label class="field-lbl" for="trip-dep-input">Départ</label>
+            <input id="trip-dep-input" type="text" autocomplete="off" />
+            <div id="trip-dep-dropdown" class="ac-list"></div>
+          </div>
+          <div class="ac-wrap">
+            <label class="field-lbl" for="trip-arr-input">Arrivée</label>
+            <input id="trip-arr-input" type="text" autocomplete="off" />
+            <div id="trip-arr-dropdown" class="ac-list"></div>
+          </div>
+          <div><label class="field-lbl" for="trip-date-input">Date</label><input id="trip-date-input" type="date" min="2025-01-01" max="2025-12-31" value="2025-05-14" /></div>
+          <div><label class="field-lbl" for="trip-time-input">Heure</label><input id="trip-time-input" type="time" value="08:30" /></div>
+          <button class="btn-ink" type="submit">Tester</button>
+        </form>
+        <div id="trip-error-box" class="err-msg"></div>
+        <table class="cmp-table mono">
+          <thead>
+            <tr><th>Modèle</th><th>Départ : vélos (Réel)</th><th>Verdict Départ</th><th>Arrivée : bornes libres (Réel)</th><th>Verdict Arrivée</th></tr>
+          </thead>
+          <tbody id="dev-trip-tbody"></tbody>
+        </table>
+      </div>
+
+      <details class="json-box">
+        <summary>Inspecteur JSON brut</summary>
+        <pre id="dev-raw-json"></pre>
+      </details>
+    </div>
+  </section>
+
+  <script>
+    const MODEL_ORDER = ["ridge", "hgb_j1", "lgb_j1", "lgb_h60", "lgb_h30"];
+
+    let currentRoute = "carte";
+    let sheetTab = "trip";          // "trip" | "station"
+    let liveMode = "now";           // "now" | "h30" | "h60" | "tomorrow" | "custom"
+    let liveMetricFilter = "total"; // "total" | "meca" | "elec" | "docks"
+    let basemapStyle = "positron";  // "positron" | "bright" | "dark"
+
+    let liveStations = [];
+    let liveDepId = 6007;
+    let liveArrId = 7005;
+    let liveStId = 3014;
+    let activeTripInput = "arr";    // clicking a station while in Itinéraire sets arrival by default (or whichever field was focused)
+    let lastLiveStation = null;
+    let lastLiveTrip = null;
+
+    let map = null;
+    let mapReady = false;
+    let hasFittedInitialTrip = false;
+    let hoverPopup = null;
+    let pinStart = null;
+    let pinEnd = null;
+    let lastRouteGeoJson = null;
+
+    // Dev / Labo 2025 state
+    let devStations = [];
+    let devLoaded = false;
+    let devModel = "lgb_j1";
+    let devChartKind = "meca";
+    let devOverlayAll = true;
+    let devStationId = 3014;
+    let devTripDepId = 6007;
+    let devTripArrId = 7005;
+    let lastDevPayload = null;
+    let lastDevTrip = null;
+
+    const fmt = (v, d = 1) => Number(v).toFixed(d).replace(".", ",");
+    const fmtSigned = (v) => (v > 0 ? "+" : "") + fmt(v, 1);
+
+    // ---------- Router (Carte / Le projet / Labo) ----------
+    function routeFromPath() {
+      const p = window.location.pathname;
+      if (p === "/projet") return "projet";
+      if (p === "/dev") return "dev";
+      return "carte";
+    }
+
+    function setRoute(route, push = true) {
+      currentRoute = route;
+      document.getElementById("view-carte").style.display = route === "carte" ? "block" : "none";
+      document.getElementById("view-projet").style.display = route === "projet" ? "block" : "none";
+      document.getElementById("view-dev").style.display = route === "dev" ? "block" : "none";
+      document.getElementById("live-status-btn").style.display = route === "carte" ? "inline-flex" : "none";
+
+      ["carte", "projet", "dev"].forEach(r => {
+        document.getElementById(`nav-${r}`).classList.toggle("active", r === route);
+      });
+
+      if (push) {
+        const path = route === "carte" ? "/" : `/${route}`;
+        if (window.location.pathname !== path) window.history.pushState({ route }, "", path);
+      }
+
+      if (route === "carte") {
+        if (!map) {
+          initMap();
+        } else {
+          setTimeout(() => map.resize(), 40);
+        }
+      } else if (route === "dev" && !devLoaded) {
+        initDevLab();
+      }
+    }
+
+    document.querySelectorAll("[data-route]").forEach(el => {
+      el.addEventListener("click", (e) => {
+        e.preventDefault();
+        setRoute(el.dataset.route, true);
+      });
+    });
+    window.addEventListener("popstate", () => setRoute(routeFromPath(), false));
+
+    // ---------- Sheet Tabs & Horizon Controls ----------
+    function setSheetTab(tab) {
+      sheetTab = tab;
+      document.getElementById("tab-trip").classList.toggle("active", tab === "trip");
+      document.getElementById("tab-station").classList.toggle("active", tab === "station");
+      document.getElementById("pane-trip").style.display = tab === "trip" ? "block" : "none";
+      document.getElementById("pane-station").style.display = tab === "station" ? "block" : "none";
+      syncRouteOverlay();
+      if (tab === "station" && map && lastLiveStation && lastLiveStation.station) {
+        const st = lastLiveStation.station;
+        map.flyTo({ center: [st.lon, st.lat], zoom: Math.max(map.getZoom(), 14.8), duration: 600 });
+      }
+    }
+    document.querySelectorAll(".sheet-tab").forEach(b => b.addEventListener("click", () => setSheetTab(b.dataset.stab)));
+
+    function getCustomDtParam() {
+      if (liveMode === "custom") {
+        const d = document.getElementById("live-date-inp").value;
+        const t = document.getElementById("live-time-inp").value || "12:00";
+        return `${d}T${t}`;
+      }
+      if (liveMode === "tomorrow") {
+        const t = document.getElementById("live-time-inp").value;
+        return t || null;
+      }
+      return null;
+    }
+
+    function setHorizon(hz) {
+      liveMode = hz;
+      document.querySelectorAll(".hz-btn").forEach(b => b.classList.toggle("active", b.dataset.hz === hz));
+      const drawer = document.getElementById("custom-dt-drawer");
+      if (hz === "custom" || hz === "tomorrow") {
+        drawer.classList.add("open");
+        document.getElementById("live-date-inp").disabled = (hz === "tomorrow");
+        if (hz === "tomorrow") {
+          const dTom = new Date(Date.now() + 86400000);
+          document.getElementById("live-date-inp").value = dTom.toISOString().slice(0, 10);
+        }
+      } else {
+        drawer.classList.remove("open");
+      }
+      refreshAllLive(false);
+    }
+    document.querySelectorAll(".hz-btn").forEach(b => b.addEventListener("click", () => setHorizon(b.dataset.hz)));
+    document.getElementById("live-dt-apply").addEventListener("click", () => refreshAllLive(false));
+
+    // ---------- Autocomplete helper ----------
+    function bindAutocomplete(inputId, listId, getList, onSelect) {
+      const inp = document.getElementById(inputId);
+      const box = document.getElementById(listId);
+      function render(q) {
+        const clean = (q || "").trim().toLowerCase();
+        const items = getList().filter(s =>
+          !clean || s.nom.toLowerCase().includes(clean) || (s.commune || "").toLowerCase().includes(clean) || String(s.station_id).includes(clean)
+        ).slice(0, 32);
+        box.innerHTML = items.length
+          ? items.map(s => `<div class="ac-item" data-sid="${s.station_id}"><span><strong>${s.nom}</strong></span><span class="ac-sub">${s.commune} · ${s.capacity} pl.</span></div>`).join("")
+          : '<div class="ac-item"><span>Aucune station</span></div>';
+        box.querySelectorAll("[data-sid]").forEach(row => {
+          row.addEventListener("mousedown", (e) => {
+            e.preventDefault();
+            const sid = parseInt(row.dataset.sid, 10);
+            const st = getList().find(x => x.station_id === sid);
+            box.classList.remove("open");
+            if (st) onSelect(st);
+          });
+        });
+        box.classList.add("open");
+      }
+      inp.addEventListener("focus", () => render(""));
+      inp.addEventListener("input", () => render(inp.value));
+      inp.addEventListener("blur", () => setTimeout(() => box.classList.remove("open"), 150));
+    }
+
+    document.getElementById("live-dep-input").addEventListener("focus", () => { activeTripInput = "dep"; });
+    document.getElementById("live-arr-input").addEventListener("focus", () => { activeTripInput = "arr"; });
+
+    bindAutocomplete("live-dep-input", "live-dep-ac", () => liveStations, (st) => {
+      liveDepId = st.station_id;
+      document.getElementById("live-dep-input").value = st.nom;
+      fetchLiveTrip();
+    });
+    bindAutocomplete("live-arr-input", "live-arr-ac", () => liveStations, (st) => {
+      liveArrId = st.station_id;
+      document.getElementById("live-arr-input").value = st.nom;
+      fetchLiveTrip();
+    });
+    bindAutocomplete("live-st-input", "live-st-ac", () => liveStations, (st) => {
+      liveStId = st.station_id;
+      document.getElementById("live-st-input").value = st.nom;
+      fetchLiveStation();
+      if (map) map.flyTo({ center: [st.lon, st.lat], zoom: Math.max(map.getZoom(), 15), duration: 700 });
+    });
+
+    // ---------- MapLibre Vector Map ----------
+    function buildStationsGeoJson() {
+      return {
+        type: "FeatureCollection",
+        features: liveStations.map(s => {
+          const metricVal = liveMetricFilter === "meca" ? s.meca
+            : liveMetricFilter === "elec" ? s.elec
+            : liveMetricFilter === "docks" ? s.docks
+            : s.total;
+          const color = !s.is_open ? "#94a3b8"
+            : metricVal >= 3.5 ? "#16803c"
+            : metricVal >= 0.5 ? "#d97706"
+            : "#c81e1e";
+          return {
+            type: "Feature",
+            geometry: { type: "Point", coordinates: [s.lon, s.lat] },
+            properties: {
+              station_id: s.station_id,
+              nom: s.nom,
+              commune: s.commune,
+              capacity: s.capacity,
+              meca: s.meca,
+              elec: s.elec,
+              total: s.total,
+              docks: s.docks,
+              val_int: Math.round(metricVal),
+              color,
+              is_selected: sheetTab === "station" && s.station_id === liveStId ? 1 : 0,
+            },
+          };
+        }),
+      };
+    }
+
+    function attachMapLayers() {
+      if (!map) return;
+
+      if (!map.getSource("velov-stations")) {
+        map.addSource("velov-stations", { type: "geojson", data: buildStationsGeoJson() });
+      }
+      if (!map.getSource("velov-route")) {
+        map.addSource("velov-route", {
+          type: "geojson",
+          data: lastRouteGeoJson || { type: "FeatureCollection", features: [] },
+        });
+      }
+
+      if (!map.getLayer("velov-route-casing")) {
+        map.addLayer({
+          id: "velov-route-casing",
+          type: "line",
+          source: "velov-route",
+          layout: { "line-join": "round", "line-cap": "round" },
+          paint: { "line-color": "#ffffff", "line-width": 7, "line-opacity": 0.92 },
+        });
+      }
+      if (!map.getLayer("velov-route-line")) {
+        map.addLayer({
+          id: "velov-route-line",
+          type: "line",
+          source: "velov-route",
+          layout: { "line-join": "round", "line-cap": "round" },
+          paint: { "line-color": "#d91e2a", "line-width": 4, "line-opacity": 0.95 },
+        });
+      }
+      if (!map.getLayer("velov-selected-halo")) {
+        map.addLayer({
+          id: "velov-selected-halo",
+          type: "circle",
+          source: "velov-stations",
+          filter: ["==", ["get", "is_selected"], 1],
+          paint: {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 11, 14, 18, 16, 23],
+            "circle-color": "rgba(217, 30, 42, 0.24)",
+            "circle-stroke-width": 2.4,
+            "circle-stroke-color": "#141413",
+          },
+        });
+      }
+      if (!map.getLayer("velov-circles")) {
+        map.addLayer({
+          id: "velov-circles",
+          type: "circle",
+          source: "velov-stations",
+          paint: {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 4.4, 13.5, 6.5, 14.2, 11.2, 16.5, 13.8],
+            "circle-color": ["get", "color"],
+            "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, 1.0, 14, 1.8],
+            "circle-stroke-color": basemapStyle === "dark" ? "#1f2937" : "#ffffff",
+            "circle-opacity": 0.95,
+          },
+        });
+      }
+      if (!map.getLayer("velov-counts")) {
+        map.addLayer({
+          id: "velov-counts",
+          type: "symbol",
+          source: "velov-stations",
+          minzoom: 13.8,
+          layout: {
+            "text-field": "{val_int}",
+            "text-font": ["Noto Sans Bold"],
+            "text-size": 11.5,
+            "text-allow-overlap": true,
+            "text-ignore-placement": true,
+          },
+          paint: {
+            "text-color": "#ffffff",
+          },
+        });
+      }
+
+      mapReady = true;
+      updateStationsOnMap();
+      syncRouteOverlay();
+      if (sheetTab === "trip" && lastLiveTrip && !hasFittedInitialTrip) {
+        hasFittedInitialTrip = true;
+        fitTripBounds();
+      }
+    }
+
+    function initMap() {
+      if (map) return;
+      hoverPopup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12 });
+      map = new maplibregl.Map({
+        container: "map-canvas",
+        style: `${window.location.origin}/ofm/styles/${basemapStyle}`,
+        center: [4.844, 45.758],
+        zoom: 13.1,
+        minZoom: 11,
+        maxZoom: 18,
+        attributionControl: true,
+      });
+
+      map.on("error", (e) => {
+        if (e && e.error) console.error("MapLibreError:", e.error.message || e.error);
+      });
+
+      map.on("mouseenter", "velov-circles", (e) => {
+        map.getCanvas().style.cursor = "pointer";
+        const f = e.features && e.features[0];
+        if (!f) return;
+        const p = f.properties;
+        const html = `<strong>${p.nom}</strong><br><span style="color:#6b6963;">${fmt(p.total, 0)} vélos (${fmt(p.meca, 0)} class. · ${fmt(p.elec, 0)} élec.) · ${fmt(p.docks, 0)} bornes</span>`;
+        hoverPopup.setLngLat(f.geometry.coordinates).setHTML(html).addTo(map);
+      });
+      map.on("mouseleave", "velov-circles", () => {
+        map.getCanvas().style.cursor = "";
+        hoverPopup.remove();
+      });
+      map.on("click", "velov-circles", (e) => {
+        const f = e.features && e.features[0];
+        if (!f) return;
+        const sid = Number(f.properties.station_id);
+        const nom = f.properties.nom;
+        if (sheetTab === "station") {
+          liveStId = sid;
+          document.getElementById("live-st-input").value = nom;
+          fetchLiveStation();
+        } else {
+          if (activeTripInput === "dep") {
+            liveDepId = sid;
+            document.getElementById("live-dep-input").value = nom;
+          } else {
+            liveArrId = sid;
+            document.getElementById("live-arr-input").value = nom;
+          }
+          fetchLiveTrip();
+        }
+      });
+
+      map.on("style.load", () => {
+        mapReady = false;
+        attachMapLayers();
+      });
+      map.on("styledata", () => {
+        if (!map.getSource("velov-stations") && map.isStyleLoaded()) {
+          mapReady = false;
+          attachMapLayers();
+        }
+      });
+    }
+
+    function updateStationsOnMap() {
+      if (!map || !mapReady) return;
+      const src = map.getSource("velov-stations");
+      if (src) src.setData(buildStationsGeoJson());
+    }
+
+    function syncRouteOverlay() {
+      if (!map || !mapReady) return;
+      const rSrc = map.getSource("velov-route");
+      if (pinStart) { pinStart.remove(); pinStart = null; }
+      if (pinEnd) { pinEnd.remove(); pinEnd = null; }
+
+      if (sheetTab === "trip" && lastLiveTrip && lastLiveTrip.route) {
+        const coordsLonLat = lastLiveTrip.route.coordinates.map(([la, lo]) => [lo, la]);
+        lastRouteGeoJson = {
+          type: "FeatureCollection",
+          features: [{ type: "Feature", geometry: { type: "LineString", coordinates: coordsLonLat } }],
+        };
+        if (rSrc) rSrc.setData(lastRouteGeoJson);
+
+        const elA = document.createElement("div");
+        elA.className = "endpoint-pin pin-a";
+        elA.textContent = "A";
+        pinStart = new maplibregl.Marker({ element: elA }).setLngLat([lastLiveTrip.depart.lon, lastLiveTrip.depart.lat]).addTo(map);
+
+        const elB = document.createElement("div");
+        elB.className = "endpoint-pin pin-b";
+        elB.textContent = "B";
+        pinEnd = new maplibregl.Marker({ element: elB }).setLngLat([lastLiveTrip.arrivee.lon, lastLiveTrip.arrivee.lat]).addTo(map);
+      } else {
+        lastRouteGeoJson = { type: "FeatureCollection", features: [] };
+        if (rSrc) rSrc.setData(lastRouteGeoJson);
+      }
+      updateStationsOnMap();
+    }
+
+    function fitTripBounds() {
+      if (!map || !mapReady || !lastLiveTrip || !lastLiveTrip.route) return;
+      hasFittedInitialTrip = true;
+      const b = new maplibregl.LngLatBounds();
+      for (const [la, lo] of lastLiveTrip.route.coordinates) b.extend([lo, la]);
+      const isNarrow = window.innerWidth <= 900;
+      map.fitBounds(b, {
+        padding: isNarrow ? { top: 44, bottom: 44, left: 44, right: 44 } : { top: 76, bottom: 88, left: 432, right: 76 },
+        maxZoom: 15.2,
+        duration: 500,
+      });
+    }
+
+    document.querySelectorAll("[data-filter]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        liveMetricFilter = btn.dataset.filter;
+        document.querySelectorAll("[data-filter]").forEach(b => b.classList.toggle("active", b === btn));
+        updateStationsOnMap();
+      });
+    });
+
+    document.querySelectorAll("[data-style]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const nextStyle = btn.dataset.style;
+        if (nextStyle === basemapStyle) return;
+        basemapStyle = nextStyle;
+        document.querySelectorAll("[data-style]").forEach(b => b.classList.toggle("active", b === btn));
+        if (map) {
+          mapReady = false;
+          map.setStyle(`${window.location.origin}/ofm/styles/${basemapStyle}`, { diff: false });
+        }
+      });
+    });
+
+    document.getElementById("m-zoom-in").addEventListener("click", () => map && map.zoomIn({ duration: 240 }));
+    document.getElementById("m-zoom-out").addEventListener("click", () => map && map.zoomOut({ duration: 240 }));
+    document.getElementById("m-zoom-reset").addEventListener("click", () => {
+      if (map) map.flyTo({ center: [4.844, 45.758], zoom: 13.1, duration: 600 });
+    });
+
+    // ---------- Live API Fetches & Renders ----------
+    function showLiveError(msg) {
+      const box = document.getElementById("live-error");
+      if (!msg) { box.style.display = "none"; return; }
+      box.textContent = msg;
+      box.style.display = "block";
+    }
+
+    function stateTextAndColor(val, kind) {
+      if (val >= 4) return [kind === "docks" ? "Bornes disponibles" : "Disponible", "var(--ok)"];
+      if (val >= 1) return [kind === "docks" ? "Places limitées" : "Peu de vélos", "var(--warn)"];
+      return [kind === "docks" ? "Complète" : "Quasi vide", "var(--bad)"];
+    }
+
+    async function fetchLiveMap(forceRefresh = false) {
+      const qs = new URLSearchParams({ mode: liveMode });
+      const dtP = getCustomDtParam();
+      if (dtP) qs.set("datetime", dtP);
+      if (forceRefresh) qs.set("refresh", "1");
+
+      const resp = await fetch(`/api/live/map?${qs.toString()}`);
+      const data = await resp.json();
+      if (!resp.ok) {
+        showLiveError(data.error || "Erreur lors du chargement des stations.");
+        return;
+      }
+      showLiveError(null);
+      liveStations = data.stations;
+
+      const updated = new Date(data.gbfs_updated_ts * 1000);
+      const hh = String(updated.getHours()).padStart(2, "0");
+      const mm = String(updated.getMinutes()).padStart(2, "0");
+      document.getElementById("live-status-txt").textContent = `En direct · ${hh}:${mm}`;
+      document.getElementById("sheet-foot-right").textContent = data.meta.model_label;
+      updateStationsOnMap();
+    }
+
+    async function fetchLiveStation() {
+      const qs = new URLSearchParams({ station_id: String(liveStId), mode: liveMode });
+      const dtP = getCustomDtParam();
+      if (dtP) qs.set("datetime", dtP);
+
+      const resp = await fetch(`/api/live/station?${qs.toString()}`);
+      const data = await resp.json();
+      if (!resp.ok) {
+        showLiveError(data.error || "Station introuvable.");
+        return;
+      }
+      showLiveError(null);
+      lastLiveStation = data;
+      renderLiveStation();
+      updateStationsOnMap();
+    }
+
+    function renderLiveStation() {
+      if (!lastLiveStation) return;
+      const st = lastLiveStation.station;
+      const meta = lastLiveStation.meta;
+      document.getElementById("live-st-input").value = st.nom;
+      document.getElementById("ls-name").textContent = st.nom;
+      document.getElementById("ls-meta").textContent = `${st.address || st.commune} · ${st.capacity} places` + (st.altitude_m ? ` · ${st.altitude_m} m` : "");
+      document.getElementById("ls-meteo").textContent = `${fmt(meta.temp, 0)} °C` + (meta.rain > 0 ? ` · ${fmt(meta.rain, 1)} mm` : "");
+
+      const cap = Math.max(1, st.capacity);
+      const dec = meta.horizon === "now" ? 0 : 1;
+      document.getElementById("ls-meca").textContent = fmt(st.meca, dec);
+      document.getElementById("ls-elec").textContent = fmt(st.elec, dec);
+      document.getElementById("ls-docks").textContent = fmt(st.docks, dec);
+      document.getElementById("ls-meca-bar").style.width = `${Math.min(100, (st.meca / cap) * 100)}%`;
+      document.getElementById("ls-elec-bar").style.width = `${Math.min(100, (st.elec / cap) * 100)}%`;
+      document.getElementById("ls-docks-bar").style.width = `${Math.min(100, (st.docks / cap) * 100)}%`;
+
+      // Minimalist 24h curve
+      const series = lastLiveStation.day_series || [];
+      const svg = document.getElementById("ls-curve-svg");
+      if (series.length) {
+        const vals = series.map(d => d.total);
+        const yMax = Math.max(8, Math.ceil(Math.max(...vals) * 1.15));
+        const W = 340, H = 108, pL = 22, pR = 8, pT = 8, pB = 18;
+        const xOf = s => pL + (s / 47) * (W - pL - pR);
+        const yOf = v => pT + (H - pT - pB) - (v / yMax) * (H - pT - pB);
+
+        let out = `<line x1="${pL}" y1="${yOf(0)}" x2="${W - pR}" y2="${yOf(0)}" stroke="#e5e3dc" stroke-width="1"/>`;
+        for (const h of [0, 6, 12, 18, 24]) {
+          const x = h === 24 ? W - pR : xOf(Math.min(47, h * 2));
+          out += `<text x="${x}" y="${H - 4}" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#6b6963">${h}h</text>`;
+        }
+        out += `<text x="${pL - 4}" y="${yOf(yMax) + 4}" text-anchor="end" font-size="9" font-family="JetBrains Mono, monospace" fill="#6b6963">${yMax}</text>`;
+
+        const pts = series.map(d => `${xOf(d.slot).toFixed(1)},${yOf(d.total).toFixed(1)}`).join(" ");
+        const area = `${xOf(0).toFixed(1)},${yOf(0).toFixed(1)} ${pts} ${xOf(47).toFixed(1)},${yOf(0).toFixed(1)}`;
+        out += `<polygon points="${area}" fill="rgba(217, 30, 42, 0.08)"/>`;
+        out += `<polyline points="${pts}" fill="none" stroke="#d91e2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+        const hhmm = meta.snapped_datetime.slice(11, 16);
+        const activePt = series.find(d => d.heure === hhmm) || series[0];
+        const sx = xOf(activePt.slot), sy = yOf(activePt.total);
+        out += `<line x1="${sx}" y1="${pT}" x2="${sx}" y2="${yOf(0)}" stroke="#141413" stroke-width="1" stroke-dasharray="3,3"/>`;
+        out += `<circle cx="${sx}" cy="${sy}" r="3.8" fill="#141413" stroke="#fff" stroke-width="1.5"/>`;
+        document.getElementById("ls-curve-val").textContent = `${hhmm} · ${fmt(st.total, dec)} ${st.total < 2 ? "vélo" : "vélos"}`;
+        svg.innerHTML = out;
+      }
+
+      // Nearby 3 stations
+      const nbBox = document.getElementById("ls-nearby");
+      const nb = lastLiveStation.nearby || [];
+      if (nb.length) {
+        nbBox.innerHTML = `<div class="field-lbl" style="margin-bottom:4px;">À proximité</div>` + nb.map(x => `
+          <div class="nearby-row" data-nbsid="${x.station_id}">
+            <span style="min-width:0;"><strong>${x.nom}</strong> <span style="color:var(--muted);">· ${x.distance_m} m (${x.walk_min} min)</span></span>
+            <span class="mono" style="font-weight:600; white-space:nowrap; flex-shrink:0;">${fmt(x.total, dec)} vél. · ${fmt(x.docks, dec)} pl.</span>
+          </div>
+        `).join("");
+        nbBox.querySelectorAll("[data-nbsid]").forEach(r => {
+          r.addEventListener("click", () => {
+            liveStId = parseInt(r.dataset.nbsid, 10);
+            fetchLiveStation();
+          });
+        });
+      } else {
+        nbBox.innerHTML = "";
+      }
+
+      document.getElementById("live-st-result").style.display = "block";
+    }
+
+    async function fetchLiveTrip(shouldFit = true) {
+      const qs = new URLSearchParams({ start_id: String(liveDepId), end_id: String(liveArrId), mode: liveMode });
+      const dtP = getCustomDtParam();
+      if (dtP) qs.set("datetime", dtP);
+
+      const resp = await fetch(`/api/live/trip?${qs.toString()}`);
+      const data = await resp.json();
+      if (!resp.ok) {
+        showLiveError(data.error || "Impossible de calculer le trajet.");
+        return;
+      }
+      showLiveError(null);
+      lastLiveTrip = data;
+      renderLiveTrip();
+      syncRouteOverlay();
+      if (shouldFit || !hasFittedInitialTrip) fitTripBounds();
+    }
+
+    function renderLiveTrip() {
+      if (!lastLiveTrip) return;
+      const d = lastLiveTrip;
+      const dep = d.depart, arr = d.arrivee;
+      document.getElementById("live-dep-input").value = dep.nom;
+      document.getElementById("live-arr-input").value = arr.nom;
+
+      const decD = d.dep_meta.horizon === "now" ? 0 : 1;
+      const decA = d.arr_meta.horizon === "now" ? 0 : 1;
+
+      document.getElementById("lt-dist-dur").textContent = `${fmt(d.distance_km, 1)} km · ${d.duration_min} min`;
+      document.getElementById("lt-time-meteo").textContent = `${d.dep_datetime.slice(11)} → ${d.arr_datetime.slice(11)} · ${fmt(d.dep_meta.temp, 0)} °C`;
+
+      document.getElementById("lt-dep-name").textContent = dep.nom;
+      document.getElementById("lt-dep-time").textContent = d.dep_datetime.slice(11);
+      document.getElementById("lt-dep-addr").textContent = dep.address || dep.commune;
+      document.getElementById("lt-dep-val").textContent = fmt(dep.total, decD);
+      document.getElementById("lt-dep-detail").textContent = `vélos (${fmt(dep.meca, decD)} class. + ${fmt(dep.elec, decD)} élec.)`;
+      const [dTxt, dCol] = stateTextAndColor(dep.total, "bikes");
+      const dEl = document.getElementById("lt-dep-state");
+      dEl.textContent = dTxt;
+      dEl.style.color = dCol;
+
+      const depAltBox = document.getElementById("lt-dep-alt");
+      depAltBox.innerHTML = dep.alternatives && dep.alternatives.length
+        ? `<div class="alt-suggest">À ${dep.alternatives[0].distance_m} m : <button class="alt-btn" type="button" data-pick-dep="${dep.alternatives[0].station_id}">${dep.alternatives[0].nom}</button> (${fmt(dep.alternatives[0].total, decD)} vélos)</div>`
+        : "";
+      depAltBox.querySelectorAll("[data-pick-dep]").forEach(b => b.addEventListener("click", () => {
+        liveDepId = parseInt(b.dataset.pickDep, 10);
+        fetchLiveTrip();
+      }));
+
+      document.getElementById("lt-arr-name").textContent = arr.nom;
+      document.getElementById("lt-arr-time").textContent = d.arr_datetime.slice(11);
+      document.getElementById("lt-arr-addr").textContent = arr.address || arr.commune;
+      document.getElementById("lt-arr-val").textContent = fmt(arr.docks, decA);
+      document.getElementById("lt-arr-detail").textContent = `bornes libres sur ${arr.capacity}`;
+      const [aTxt, aCol] = stateTextAndColor(arr.docks, "docks");
+      const aEl = document.getElementById("lt-arr-state");
+      aEl.textContent = aTxt;
+      aEl.style.color = aCol;
+
+      const arrAltBox = document.getElementById("lt-arr-alt");
+      arrAltBox.innerHTML = arr.alternatives && arr.alternatives.length
+        ? `<div class="alt-suggest">À ${arr.alternatives[0].distance_m} m : <button class="alt-btn" type="button" data-pick-arr="${arr.alternatives[0].station_id}">${arr.alternatives[0].nom}</button> (${fmt(arr.alternatives[0].docks, decA)} bornes)</div>`
+        : "";
+      arrAltBox.querySelectorAll("[data-pick-arr]").forEach(b => b.addEventListener("click", () => {
+        liveArrId = parseInt(b.dataset.pickArr, 10);
+        fetchLiveTrip();
+      }));
+
+      document.getElementById("live-trip-result").style.display = "block";
+    }
+
+    async function refreshAllLive(forceGbfs = false) {
+      await fetchLiveMap(forceGbfs);
+      await fetchLiveTrip(false);
+      await fetchLiveStation();
+    }
+
+    function findBestStation(query, currentId) {
+      const q = (query || "").trim().toLowerCase();
+      if (!q) return currentId;
+      const exact = liveStations.find(s => s.nom.toLowerCase() === q);
+      if (exact) return exact.station_id;
+      const pref = liveStations.find(s => s.nom.toLowerCase().startsWith(q));
+      if (pref) return pref.station_id;
+      const inc = liveStations.find(s => s.nom.toLowerCase().includes(q) || String(s.station_id) === q);
+      return inc ? inc.station_id : currentId;
+    }
+
+    document.getElementById("live-status-btn").addEventListener("click", () => refreshAllLive(true));
+    document.getElementById("live-trip-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      liveDepId = findBestStation(document.getElementById("live-dep-input").value, liveDepId);
+      liveArrId = findBestStation(document.getElementById("live-arr-input").value, liveArrId);
+      fetchLiveTrip(true);
+    });
+    document.getElementById("live-st-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      liveStId = findBestStation(document.getElementById("live-st-input").value, liveStId);
+      fetchLiveStation();
+      const s = liveStations.find(x => x.station_id === liveStId);
+      if (s && map) map.flyTo({ center: [s.lon, s.lat], zoom: Math.max(map.getZoom(), 15), duration: 700 });
+    });
+    document.getElementById("live-swap-btn").addEventListener("click", () => {
+      [liveDepId, liveArrId] = [liveArrId, liveDepId];
+      fetchLiveTrip(true);
+    });
+    document.getElementById("q-trip-1").addEventListener("click", () => { liveDepId = 6007; liveArrId = 7005; fetchLiveTrip(true); });
+    document.getElementById("q-trip-2").addEventListener("click", () => { liveDepId = 3014; liveArrId = 2002; fetchLiveTrip(true); });
+    document.getElementById("q-trip-3").addEventListener("click", () => { liveDepId = 2037; liveArrId = 10002; fetchLiveTrip(true); });
+    document.querySelectorAll(".q-st-link").forEach(b => b.addEventListener("click", () => {
+      liveStId = parseInt(b.dataset.sid, 10);
+      fetchLiveStation();
+      const s = liveStations.find(x => x.station_id === liveStId);
+      if (s && map) map.flyTo({ center: [s.lon, s.lat], zoom: 15, duration: 700 });
+    }));
+
+    // ---------- LABO 2025 (/dev) ----------
+    async function initDevLab() {
+      devLoaded = true;
+      const resp = await fetch("/api/stations");
+      devStations = await resp.json();
+      const defSt = devStations.find(s => s.station_id === 3014) || devStations[0];
+      const defDep = devStations.find(s => s.station_id === 6007) || devStations[0];
+      const defArr = devStations.find(s => s.station_id === 7005) || devStations[1] || devStations[0];
+
+      devStationId = defSt.station_id;
+      devTripDepId = defDep.station_id;
+      devTripArrId = defArr.station_id;
+      document.getElementById("station-input").value = `${defSt.nom} (${defSt.station_id})`;
+      document.getElementById("trip-dep-input").value = `${defDep.nom} (${defDep.station_id})`;
+      document.getElementById("trip-arr-input").value = `${defArr.nom} (${defArr.station_id})`;
+
+      bindAutocomplete("station-input", "station-dropdown", () => devStations, (st) => {
+        devStationId = st.station_id;
+        document.getElementById("station-input").value = `${st.nom} (${st.station_id})`;
+        fetchDevStation();
+      });
+      bindAutocomplete("trip-dep-input", "trip-dep-dropdown", () => devStations, (st) => {
+        devTripDepId = st.station_id;
+        document.getElementById("trip-dep-input").value = `${st.nom} (${st.station_id})`;
+        fetchDevTrip();
+      });
+      bindAutocomplete("trip-arr-input", "trip-arr-dropdown", () => devStations, (st) => {
+        devTripArrId = st.station_id;
+        document.getElementById("trip-arr-input").value = `${st.nom} (${st.station_id})`;
+        fetchDevTrip();
+      });
+
+      await fetchDevStation();
+      await fetchDevTrip();
+    }
+
+    async function fetchDevStation() {
+      const box = document.getElementById("error-box");
+      box.style.display = "none";
+      const dt = `${document.getElementById("date-input").value}T${document.getElementById("time-input").value}`;
+      const resp = await fetch(`/api/predict?station_id=${encodeURIComponent(devStationId)}&datetime=${encodeURIComponent(dt)}`);
+      const data = await resp.json();
+      if (!resp.ok) { box.textContent = data.error || "Erreur."; box.style.display = "block"; return; }
+      lastDevPayload = data;
+      renderDevStation();
+    }
+
+    async function fetchDevTrip() {
+      const box = document.getElementById("trip-error-box");
+      box.style.display = "none";
+      const dt = `${document.getElementById("trip-date-input").value}T${document.getElementById("trip-time-input").value}`;
+      const resp = await fetch(`/api/trip?start_id=${encodeURIComponent(devTripDepId)}&end_id=${encodeURIComponent(devTripArrId)}&datetime=${encodeURIComponent(dt)}`);
+      const data = await resp.json();
+      if (!resp.ok) { box.textContent = data.error || "Erreur."; box.style.display = "block"; return; }
+      lastDevTrip = data;
+      renderDevTrip();
+    }
+
+    function updateDevCard(prefix, pred, real, ecart, ecartAbs, q10, q90, deltaPred, etatPred, etatReal, capacity) {
+      document.getElementById(`${prefix}-cap`).textContent = `Capacité : ${capacity}`;
+      document.getElementById(`${prefix}-pred`).textContent = fmt(pred, 1);
+      document.getElementById(`${prefix}-real`).textContent = String(real);
+      document.getElementById(`${prefix}-ecart`).textContent = fmtSigned(ecart);
+      const eBox = document.getElementById(`${prefix}-ecart-box`);
+      eBox.classList.remove("ecart-good", "ecart-mid", "ecart-high");
+      eBox.classList.add(ecartAbs <= 1.5 ? "ecart-good" : ecartAbs <= 3.5 ? "ecart-mid" : "ecart-high");
+
+      const intEl = document.getElementById(`${prefix}-interval`);
+      if (q10 !== null && q90 !== null) {
+        intEl.style.display = "block";
+        intEl.innerHTML = `Intervalle 10–90 % : <strong>${fmt(q10, 1)} à ${fmt(q90, 1)}</strong>`;
+      } else if (deltaPred !== null && deltaPred !== undefined) {
+        const hTxt = devModel === "lgb_h60" ? "1 h" : "30 min";
+        intEl.style.display = "block";
+        intEl.innerHTML = `Variation Δy (${hTxt}) : <strong>${fmtSigned(deltaPred)} vélos</strong>`;
+      } else {
+        intEl.style.display = "none";
+      }
+
+      const cap = Math.max(capacity, 1);
+      document.getElementById(`${prefix}-bar-pred`).style.width = `${Math.min(100, (pred / cap) * 100)}%`;
+      document.getElementById(`${prefix}-bar-real`).style.width = `${Math.min(100, (real / cap) * 100)}%`;
+      document.getElementById(`${prefix}-bar-pred-txt`).textContent = `${fmt(pred, 1)}/${capacity}`;
+      document.getElementById(`${prefix}-bar-real-txt`).textContent = `${real}/${capacity}`;
+      document.getElementById(`${prefix}-etat-pred`).textContent = etatPred;
+      document.getElementById(`${prefix}-etat-real`).textContent = etatReal;
+      const b = document.getElementById(`${prefix}-etat-badge`);
+      b.textContent = etatPred === etatReal ? "Même état" : "État différent";
+      b.className = `badge-txt ${etatPred === etatReal ? "b-ok" : "b-warn"}`;
+    }
+
+    function renderDevStation() {
+      if (!lastDevPayload) return;
+      const st = lastDevPayload.station, ctx = lastDevPayload.context, m = lastDevPayload.models[devModel], p = m.point;
+      document.getElementById("res-station-name").textContent = `${st.nom} (${st.station_id})`;
+      document.getElementById("res-subtitle").textContent = `${st.commune} · Tranche ${lastDevPayload.snapped_datetime}`;
+      document.getElementById("res-tags").textContent = [
+        st.altitude_m !== null ? `${st.altitude_m} m` : "NC",
+        ctx.saison,
+        ctx.temp !== null ? `${ctx.temp} °C` : "NC",
+        ctx.is_weekend ? "Week-end" : "Semaine",
+        ctx.is_vacances ? "Vacances" : "Hors vacances",
+      ].join(" · ");
+
+      document.querySelectorAll(".model-btn").forEach(b => b.classList.toggle("active", b.dataset.model === devModel));
+      document.getElementById("active-model-badge").textContent = m.label;
+
+      updateDevCard("meca", p.meca_pred, p.meca_real, p.meca_ecart, p.meca_ecart_abs, p.meca_q10, p.meca_q90, p.meca_delta_pred, p.meca_etat_pred, p.meca_etat_real, st.capacity);
+      updateDevCard("elec", p.elec_pred, p.elec_real, p.elec_ecart, p.elec_ecart_abs, p.elec_q10, p.elec_q90, p.elec_delta_pred, p.elec_etat_pred, p.elec_etat_real, st.capacity);
+
+      let maeTxt = `${m.short_label} · MAE jour : ${fmt(m.day_mae_meca, 2)} méca · ${fmt(m.day_mae_elec, 2)} élec`;
+      if ((devModel === "lgb_h30" || devModel === "lgb_h60") && m.day_mae_pers_meca !== null) {
+        const pLbl = devModel === "lgb_h60" ? "H-1h" : "H-30";
+        maeTxt += ` (Persistance ${pLbl} : ${fmt(m.day_mae_pers_meca, 2)} méca · ${fmt(m.day_mae_pers_elec, 2)} élec)`;
+      }
+      document.getElementById("day-mae-txt").textContent = maeTxt;
+
+      const tbody = document.getElementById("cmp-tbody");
+      const models = lastDevPayload.models;
+      const minM = Math.min(...MODEL_ORDER.map(k => models[k].point.meca_ecart_abs));
+      const minE = Math.min(...MODEL_ORDER.map(k => models[k].point.elec_ecart_abs));
+      tbody.innerHTML = "";
+      for (const k of MODEL_ORDER) {
+        const rm = models[k], rp = rm.point;
+        const tr = document.createElement("tr");
+        tr.className = `cmp-row ${k === devModel ? "selected" : ""}`;
+        tr.innerHTML = `
+          <td style="font-family:var(--sans);"><i class="dot" style="background:${rm.color}; margin-right:6px;"></i>${rm.label}</td>
+          <td>${fmt(rp.meca_pred, 1)} (${rp.meca_real})</td>
+          <td>${fmtSigned(rp.meca_ecart)}${rp.meca_ecart_abs === minM ? " ★" : ""}</td>
+          <td>${fmt(rm.day_mae_meca, 2)}</td>
+          <td>${fmt(rp.elec_pred, 1)} (${rp.elec_real})</td>
+          <td>${fmtSigned(rp.elec_ecart)}${rp.elec_ecart_abs === minE ? " ★" : ""}</td>
+          <td>${fmt(rm.day_mae_elec, 2)}</td>
+        `;
+        tr.addEventListener("click", () => { devModel = k; renderDevStation(); });
+        tbody.appendChild(tr);
+      }
+
+      renderDevChart();
+      renderDevJson();
+      document.getElementById("results-area").style.display = "block";
+    }
+
+    function renderDevChart() {
+      if (!lastDevPayload) return;
+      const svg = document.getElementById("day-chart");
+      const activeM = lastDevPayload.models[devModel], series = activeM.day_series;
+      const kP = devChartKind === "meca" ? "meca_pred" : "elec_pred";
+      const kR = devChartKind === "meca" ? "meca_real" : "elec_real";
+      const kQ10 = devChartKind === "meca" ? "meca_q10" : "elec_q10";
+      const kQ90 = devChartKind === "meca" ? "meca_q90" : "elec_q90";
+      const hasBand = series.length > 0 && series[0][kQ90] !== undefined;
+      const keys = devOverlayAll ? MODEL_ORDER : [devModel];
+
+      const vals = [5];
+      for (const k of keys) for (const d of lastDevPayload.models[k].day_series) vals.push(d[kP], d[kR]);
+      if (hasBand) for (const d of series) vals.push(d[kQ90]);
+      const yMax = Math.ceil(Math.max(...vals) * 1.12);
+
+      const W = 920, H = 260, pL = 38, pR = 14, pT = 14, pB = 28;
+      const xOf = s => pL + (s / 47) * (W - pL - pR);
+      const yOf = v => pT + (H - pT - pB) - (v / yMax) * (H - pT - pB);
+
+      let out = "";
+      for (let t = 0; t <= 4; t++) {
+        const v = Math.round((yMax * t) / 4), y = yOf(v);
+        out += `<line x1="${pL}" y1="${y}" x2="${W - pR}" y2="${y}" stroke="#e5e3dc" stroke-width="1"/>`;
+        out += `<text x="${pL - 6}" y="${y + 4}" text-anchor="end" font-size="10.5" font-family="JetBrains Mono, monospace" fill="#6b6963">${v}</text>`;
+      }
+      for (let h = 0; h <= 24; h += 3) {
+        const x = h === 24 ? W - pR : xOf(Math.min(47, h * 2));
+        out += `<text x="${x}" y="${H - 6}" text-anchor="middle" font-size="10.5" font-family="JetBrains Mono, monospace" fill="#6b6963">${String(h).padStart(2, "0")}h</text>`;
+      }
+      if (hasBand) {
+        const up = series.map(d => `${xOf(d.slot).toFixed(1)},${yOf(d[kQ90]).toFixed(1)}`);
+        const lo = [...series].reverse().map(d => `${xOf(d.slot).toFixed(1)},${yOf(d[kQ10]).toFixed(1)}`);
+        out += `<polygon fill="rgba(29,78,216,0.10)" points="${up.concat(lo).join(" ")}"/>`;
+      }
+      const xSel = xOf(lastDevPayload.slot);
+      out += `<line x1="${xSel}" y1="${pT}" x2="${xSel}" y2="${H - pB}" stroke="#d91e2a" stroke-width="1.6" stroke-dasharray="4,4"/>`;
+      out += `<polyline fill="none" stroke="#141413" stroke-width="2.5" points="${series.map(d => `${xOf(d.slot).toFixed(1)},${yOf(d[kR]).toFixed(1)}`).join(" ")}"/>`;
+      for (const k of keys) {
+        const m = lastDevPayload.models[k];
+        out += `<polyline fill="none" stroke="${m.color}" stroke-width="${k === devModel ? 2.4 : 1.5}" stroke-opacity="${k === devModel ? 1 : 0.72}" stroke-dasharray="5,3" points="${m.day_series.map(d => `${xOf(d.slot).toFixed(1)},${yOf(d[kP]).toFixed(1)}`).join(" ")}"/>`;
+      }
+      svg.innerHTML = out;
+
+      let legHtml = `<span><i class="swatch" style="background:#141413;"></i> Réalité</span>`;
+      for (const k of keys) legHtml += `<span><i class="swatch" style="border-top:3px dashed ${lastDevPayload.models[k].color}; height:0;"></i> ${lastDevPayload.models[k].short_label}</span>`;
+      document.getElementById("chart-legend").innerHTML = legHtml;
+    }
+
+    function renderDevTrip() {
+      if (!lastDevTrip) return;
+      const d = lastDevTrip;
+      document.getElementById("dev-trip-meta").textContent = `${d.depart.nom} → ${d.arrivee.nom} · ${fmt(d.distance_km, 2)} km · ~${d.duration_min} min · ${d.dep_datetime} → ${d.arr_datetime}`;
+      const tbody = document.getElementById("dev-trip-tbody");
+      tbody.innerHTML = "";
+      for (const k of MODEL_ORDER) {
+        const m = d.models[k];
+        const tr = document.createElement("tr");
+        tr.className = `cmp-row ${k === devModel ? "selected" : ""}`;
+        const bv = v => `<span class="badge-txt ${v === "Oui" ? "b-ok" : v === "Risqué" ? "b-warn" : "b-bad"}">${v}</span>`;
+        tr.innerHTML = `
+          <td style="font-family:var(--sans);"><i class="dot" style="background:${m.color}; margin-right:6px;"></i>${m.short_label}</td>
+          <td>${fmt(m.dep_bikes_pred, 1)} (${m.dep_bikes_real})</td>
+          <td>${bv(m.dep_verdict_pred)} / ${m.dep_verdict_real}</td>
+          <td>${fmt(m.arr_docks_pred, 1)} (${m.arr_docks_real})</td>
+          <td>${bv(m.arr_verdict_pred)} / ${m.arr_verdict_real}</td>
+        `;
+        tr.addEventListener("click", () => { devModel = k; renderDevStation(); renderDevTrip(); });
+        tbody.appendChild(tr);
+      }
+      renderDevJson();
+    }
+
+    function renderDevJson() {
+      const pre = document.getElementById("dev-raw-json");
+      if (!pre) return;
+      pre.textContent = JSON.stringify({
+        predict: lastDevPayload ? { station: lastDevPayload.station, context: lastDevPayload.context, point: lastDevPayload.models[devModel]?.point } : null,
+        trip: lastDevTrip ? { depart: lastDevTrip.depart?.nom, arrivee: lastDevTrip.arrivee?.nom, model: lastDevTrip.models[devModel] } : null,
+      }, null, 2);
+    }
+
+    document.getElementById("predict-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const m = document.getElementById("station-input").value.match(/\((\d+)\)\s*$|^(\d+)$/);
+      if (m) devStationId = parseInt(m[1] || m[2], 10);
+      fetchDevStation();
+    });
+    document.querySelectorAll(".preset-btn[data-sid]").forEach(btn => btn.addEventListener("click", () => {
+      devStationId = parseInt(btn.dataset.sid, 10);
+      const st = devStations.find(s => s.station_id === devStationId);
+      document.getElementById("station-input").value = st ? `${st.nom} (${st.station_id})` : String(devStationId);
+      document.getElementById("date-input").value = btn.dataset.date;
+      document.getElementById("time-input").value = btn.dataset.time;
+      fetchDevStation();
+    }));
+    document.getElementById("trip-form").addEventListener("submit", (e) => { e.preventDefault(); fetchDevTrip(); });
+    document.getElementById("trip-preset-btn").addEventListener("click", () => {
+      devTripDepId = 6007; devTripArrId = 7005;
+      document.getElementById("trip-dep-input").value = "Masséna (6007)";
+      document.getElementById("trip-arr-input").value = "Debourg (7005)";
+      document.getElementById("trip-date-input").value = "2025-05-14";
+      document.getElementById("trip-time-input").value = "08:30";
+      fetchDevTrip();
+    });
+    document.querySelectorAll(".model-btn").forEach(btn => btn.addEventListener("click", () => {
+      devModel = btn.dataset.model;
+      renderDevStation();
+      renderDevTrip();
+    }));
+    document.getElementById("overlay-check").addEventListener("change", (e) => { devOverlayAll = e.target.checked; renderDevChart(); });
+    document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      devChartKind = btn.dataset.kind;
+      renderDevChart();
+    }));
+
+    // ---------- Boot ----------
+    function localIsoDate(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    async function boot() {
+      const now = new Date();
+      const maxD = new Date(now.getTime() + 6 * 86400000);
+      const dInp = document.getElementById("live-date-inp");
+      dInp.min = localIsoDate(now);
+      dInp.max = localIsoDate(maxD);
+      dInp.value = localIsoDate(now);
+      document.getElementById("live-time-inp").value = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+
+      setRoute(routeFromPath(), false);
+      await refreshAllLive(false);
+    }
+
+    boot();
+  </script>
+</body>
+</html>

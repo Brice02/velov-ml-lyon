@@ -1,0 +1,15 @@
+# Données locales volumineuses et caches générés
+data_hf/
+data_5min/
+web_cache/
+*.parquet
+*.joblib
+
+# Python & Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Système & journaux
+.DS_Store
+*.log
