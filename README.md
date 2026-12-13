@@ -24,7 +24,3 @@ python3 app_velov.py --port 8000
 ```
 
 Ouvrez ensuite `http://127.0.0.1:8000/` dans un navigateur. La première exécution de `app_velov.py` demande d'avoir les données sources dans `data_hf/` afin de construire le cache `web_cache/` (modèles entraînés et année de test 2025). Les lancements suivants démarrent en quelques secondes.
-
-## Pourquoi il n'y a pas les données sur GitHub
-
-Les fichiers `.parquet` sources (`data_hf/`, `data_5min/`) et les caches générés (`web_cache/`, modèles `.joblib`, tuiles en cache) représentent près de 900 Mo au total. Ils sont donc volontairement ignorés par `.gitignore` pour garder le dépôt léger.
