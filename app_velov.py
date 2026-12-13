@@ -92,9 +92,14 @@ def en_classe(y: np.ndarray) -> np.ndarray:
 
 def prepare_cache(force: bool = False) -> None:
     """Entraîne Ridge, HistGB J+1, LightGBM J+1 et LightGBM H-30 min, puis indexe 2025."""
-    if not force and MODELES_PATH.exists() and STATIONS_PATH.exists() and TEST_PARQUET_PATH.exists():
-        print("Cache web déjà présent dans web_cache/.")
-        return
+    if not force and MODELES_PATH.exists() and STATIONS_PATH.exists():
+        if TEST_PARQUET_PATH.exists() or (
+            LIVE_PROFILES_PATH.exists()
+            and STATIONS_ENRICHED_CACHE_PATH.exists()
+            and not (DATA_DIR / "train-00000-of-00002.parquet").exists()
+        ):
+            print("Cache web déjà présent dans web_cache/.")
+            return
 
     CACHE_DIR.mkdir(exist_ok=True)
     print("Préparation du cache web (chargement des données 2023-2025)...")
@@ -701,6 +706,10 @@ class VelovAppState:
         self.tile_proxy = TileProxy(TILES_DIR)
 
     def predict_station_datetime(self, station_id: int, dt_str: str) -> tuple[int, dict]:
+        if not TEST_PARQUET_PATH.exists():
+            return 404, {
+                "error": "Le labo 2025 demande le fichier web_cache/test_2025.parquet (la carte temps réel et la page Le projet restent actives)."
+            }
         if station_id not in self.stations_by_id:
             return 404, {"error": f"Station {station_id} introuvable dans le jeu 2025."}
         try:

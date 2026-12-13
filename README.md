@@ -24,10 +24,10 @@ cd velov-ml-lyon
 pip install -r requirements.txt
 ```
 
-Pour démarrer tout de suite sans avoir à télécharger les 21,7 millions de lignes d'archives ni ré-entraîner les modèles, décompressez l'archive `velov_web_cache.zip` (fournie via le lien privé Google Drive) à la racine du dépôt afin d'obtenir le dossier `web_cache/`, puis lancez :
+Pour démarrer tout de suite sans avoir à télécharger les 21,7 millions de lignes d'archives ni ré-entraîner les modèles, décompressez l'archive `velov_web_cache_lite.zip` (34,4 Mo, fournie via le lien privé Google Drive) à la racine du dépôt afin d'obtenir le dossier `web_cache/`, puis lancez :
 
 ```bash
 python3 app_velov.py --port 8000
 ```
 
-Ouvrez ensuite `http://127.0.0.1:8000/` dans un navigateur. Sans archive pré-calculée, la première exécution reconstruit le dossier `web_cache/` à partir des données sources placées dans `data_hf/`.
+Ouvrez ensuite `http://127.0.0.1:8000/` dans un navigateur : la carte temps réel (`/`) et la page de présentation (`/projet`) fonctionnent immédiatement. Pour utiliser également l'onglet historique `/dev`, déposez les données sources dans `data_hf/` afin de régénérer `web_cache/test_2025.parquet`.
