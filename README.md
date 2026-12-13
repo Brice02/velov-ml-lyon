@@ -1,24 +1,30 @@
-# Vélo'v Lyon : prévision de disponibilité et application temps réel
+# Vélo'v Lyon
 
-Projet de prévision du nombre de vélos mécaniques, vélos électriques et bornes libres dans les stations Vélo'v de la métropole de Lyon, entraîné sur trois années de relevés toutes les 30 minutes (2023–2025) et connecté aux flux ouverts en direct.
+Quand on prend un Vélo'v à Lyon, on se pose vite deux questions avant de partir : est-ce qu'il restera des vélos à ma station, et est-ce que je pourrai raccrocher le mien à l'arrivée dans 20 ou 30 minutes ?
 
-## Contenu du dépôt
+Ce projet essaie d'y répondre à partir de trois ans d'archives de la métropole de Lyon (2023 à 2025, un relevé toutes les 30 minutes sur 423 stations). On apprend les modèles sur 2023 et 2024, puis on vérifie leurs prédictions sur toute l'année 2025 pour les vélos mécaniques et les vélos électriques. Le résultat est ensuite branché sur une petite carte web qui récupère les compteurs du Grand Lyon en direct, la météo locale et le tracé cyclable réel pour répondre à des trajets dans 30 minutes, dans une heure ou le lendemain.
 
-- `velov_ml_prediction.ipynb` : notebook principal (préparation des variables, K-Means, progression de `Ridge` / `KNN` / `HistGradientBoosting` à `LightGBM J+1` et `LightGBM H-30 Δy` / `H-1h Δy + KNN`, matrices de confusion et planificateur de trajet).
-- `velov_historique_5min.ipynb` : exploration et collecte historique au pas de 5 minutes.
-- `app_velov.py` : serveur HTTP local entraînant/chargeant les 5 modèles sur 2023–2025 et exposant les endpoints du labo 2025 (`/api/stations`, `/api/predict`, `/api/trip`) ainsi que les routes temps réel (`/api/live/map`, `/api/live/station`, `/api/live/trip`, `/api/route`).
-- `live_service.py` : connecteurs temps réel vers Grand Lyon GBFS, Open-Meteo, OSRM et proxy local de tuiles vectorielles OpenFreeMap.
-- `index.html` et `static/` : interface web (carte vectorielle MapLibre de Lyon, page de présentation `/projet` et labo de comparaison `/dev`).
+## Ce qu'il y a dans le dossier
 
-## Installation et lancement
+Le cœur du travail se trouve dans `velov_ml_prediction.ipynb`. On y nettoie les 21,7 millions de lignes de départ, on repère les passages de camions qui rééquilibrent les stations, puis on compare des modèles très simples (`Ridge`, `KNN`) à `HistGradientBoosting` et `LightGBM`. À court terme (30 minutes ou 1 heure d'avance), prédire la variation attendue plutôt que le niveau brut supprime l'effet de retard, et l'ajout des stations voisines améliore les prédictions dans les quartiers où la demande se reporte d'une borne à l'autre.
+
+Un second notebook, `velov_historique_5min.ipynb`, a servi plus tôt à explorer les données brutes au pas de 5 minutes.
+
+La partie application web tient dans trois fichiers principaux :
+
+- `app_velov.py` lance le serveur local, entraîne et met en cache les modèles sur 2023 et 2024, puis sert à la fois le mode en direct et la page de comparaison sur 2025.
+- `live_service.py` interroge les flux Grand Lyon GBFS (pour les 457 stations actives aujourd'hui), Open-Meteo (météo horaire à 7 jours) et OSRM (itinéraire à vélo), et garde un cache local des tuiles cartographiques.
+- `index.html` et le dossier `static/` affichent la carte interactive de Lyon sur `/`, une page qui résume le projet sur `/projet`, et le labo de test des modèles sur `/dev`.
+
+## Lancer l'application en local
 
 ```bash
 pip install -r requirements.txt
 python3 app_velov.py --port 8000
 ```
 
-Le serveur écoute ensuite sur `http://127.0.0.1:8000/` (`/projet` pour la présentation, `/dev` pour le benchmark 2025).
+Ouvrez ensuite `http://127.0.0.1:8000/` dans un navigateur. La première exécution de `app_velov.py` demande d'avoir les données sources dans `data_hf/` afin de construire le cache `web_cache/` (modèles entraînés et année de test 2025). Les lancements suivants démarrent en quelques secondes.
 
-## Données locales
+## Pourquoi il n'y a pas les données sur GitHub
 
-Les archives volumineuses (`data_hf/`, `data_5min/`, `*.parquet`) et les caches générés (`web_cache/`, modèles entraînés `.joblib`, cache de tuiles) sont volontairement exclus via `.gitignore`.
+Les fichiers `.parquet` sources (`data_hf/`, `data_5min/`) et les caches générés (`web_cache/`, modèles `.joblib`, tuiles en cache) représentent près de 900 Mo au total. Ils sont donc volontairement ignorés par `.gitignore` pour garder le dépôt léger.
