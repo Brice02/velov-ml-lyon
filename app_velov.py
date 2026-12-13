@@ -39,6 +39,7 @@ TILES_DIR = CACHE_DIR / "tiles"
 
 MODELES_PATH = CACHE_DIR / "modeles.joblib"
 STATIONS_PATH = CACHE_DIR / "stations_meta.json"
+STATIONS_ENRICHED_CACHE_PATH = CACHE_DIR / "stations_enriched.parquet"
 TEST_PARQUET_PATH = CACHE_DIR / "test_2025.parquet"
 LIVE_PROFILES_PATH = CACHE_DIR / "live_profiles.parquet"
 INDEX_PATH = ROOT_DIR / "index.html"
@@ -604,6 +605,9 @@ def prepare_cache(force: bool = False) -> None:
             "groupe": int(row.groupe_num),
         })
     STATIONS_PATH.write_text(json.dumps(records, ensure_ascii=False), encoding="utf-8")
+    stations[["station_id", "nom", "commune", "lat", "lon", "altitude_m"]].drop_duplicates("station_id").to_parquet(
+        STATIONS_ENRICHED_CACHE_PATH, index=False
+    )
     print(f"Cache prêt : {len(records)} stations, {len(test_2025):,} observations 2025.")
 
 
@@ -617,8 +621,9 @@ class VelovAppState:
 
         self.modeles = joblib.load(MODELES_PATH)
         self.stations_list = json.loads(STATIONS_PATH.read_text(encoding="utf-8"))
+        st_enriched_path = STATIONS_ENRICHED_CACHE_PATH if STATIONS_ENRICHED_CACHE_PATH.exists() else (DATA_DIR / "stations_enriched.parquet")
         st_geo = pd.read_parquet(
-            DATA_DIR / "stations_enriched.parquet",
+            st_enriched_path,
             columns=["station_id", "nom", "commune", "lat", "lon", "altitude_m"],
         ).drop_duplicates("station_id")
         geo_map = {

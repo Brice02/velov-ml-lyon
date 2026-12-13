@@ -19,8 +19,15 @@ La partie application web tient dans trois fichiers principaux :
 ## Lancer l'application en local
 
 ```bash
+git clone https://github.com/Brice02/velov-ml-lyon.git
+cd velov-ml-lyon
 pip install -r requirements.txt
+```
+
+Pour démarrer tout de suite sans avoir à télécharger les 21,7 millions de lignes d'archives ni ré-entraîner les modèles, décompressez l'archive `velov_web_cache.zip` (fournie via le lien privé Google Drive) à la racine du dépôt afin d'obtenir le dossier `web_cache/`, puis lancez :
+
+```bash
 python3 app_velov.py --port 8000
 ```
 
-Ouvrez ensuite `http://127.0.0.1:8000/` dans un navigateur. La première exécution de `app_velov.py` demande d'avoir les données sources dans `data_hf/` afin de construire le cache `web_cache/` (modèles entraînés et année de test 2025). Les lancements suivants démarrent en quelques secondes.
+Ouvrez ensuite `http://127.0.0.1:8000/` dans un navigateur. Sans archive pré-calculée, la première exécution reconstruit le dossier `web_cache/` à partir des données sources placées dans `data_hf/`.
