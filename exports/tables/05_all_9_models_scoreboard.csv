@@ -1,0 +1,19 @@
+index,Target,Model,MAE,RMSE,R2,Ratio_std
+0,Electric,1. Ridge,4.043,4.934,-0.287,0.41
+1,Electric,2. KNN (15k),3.714,4.761,-0.198,0.51
+2,Electric,3. HistGB (base),3.892,4.749,-0.192,0.39
+3,Electric,4. HistGB (history),2.586,3.703,0.275,0.64
+4,Electric,5. HistGB D+1 Poisson,2.589,3.571,0.326,0.62
+5,Electric,6. LightGBM D+1 Tweedie,2.646,3.695,0.278,0.62
+6,Electric,7. Persistence (30m),0.793,1.464,0.887,1.00
+7,Electric,8. HistGB 30m,0.879,1.446,0.890,0.94
+8,Electric,9. LightGBM 30m Δy,0.821,1.367,0.901,0.97
+9,Mechanical,1. Ridge,3.877,4.952,0.081,0.35
+10,Mechanical,2. KNN (15k),3.747,4.804,0.135,0.40
+11,Mechanical,3. HistGB (base),3.827,4.790,0.140,0.32
+12,Mechanical,4. HistGB (history),2.704,3.844,0.446,0.71
+13,Mechanical,5. HistGB D+1 Poisson,2.769,3.802,0.458,0.66
+14,Mechanical,6. LightGBM D+1 Tweedie,2.722,3.758,0.471,0.65
+15,Mechanical,7. Persistence (30m),0.807,1.616,0.902,1.00
+16,Mechanical,8. HistGB 30m,0.902,1.531,0.912,0.94
+17,Mechanical,9. LightGBM 30m Δy,0.848,1.443,0.922,0.95

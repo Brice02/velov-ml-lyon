@@ -1,0 +1,11 @@
+index,station_id,station,capacity,bikes_mechanical,mech_pred,mech_state,bikes_electric,elec_pred,elec_state
+13671,10002,INSA,55.0,21.0,17.9,Available,13.0,9.2,Available
+1658,2018,Hôtel Dieu / Pont de la Guillotière,50.0,0.0,9.0,Available,0.0,6.0,Available
+75,1002,Opéra,41.0,4.0,6.0,Low,0.0,4.1,Low
+13143,9033,Gorge de Loup,40.0,23.0,5.1,Available,11.0,6.2,Available
+9922,7035,Marseille / Université,40.0,14.0,12.5,Available,7.0,5.6,Available
+987,2002,Bellecour / St Exupéry,40.0,0.0,6.1,Available,0.0,4.1,Low
+2282,2037,Place des Archives,40.0,8.0,11.0,Available,4.0,6.1,Available
+3002,3014,Part-Dieu / Pompidou,40.0,17.0,16.8,Available,6.0,10.9,Available
+7162,6002,Porte des Enfants du Rhône,40.0,19.0,5.7,Available,10.0,2.5,Low
+18269,20001,Oullins - Gare,40.0,12.0,7.2,Available,15.0,20.5,Available

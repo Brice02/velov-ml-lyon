@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vélo'v ML Prediction — Figures & Tables</title>
+<style>body{font-family:system-ui,-apple-system,sans-serif;max-width:1200px;margin:2rem auto;padding:0 1rem;color:#0f172a;background:#fff}h1,h2{margin-top:2rem}figure{margin:1.5rem 0;padding:1rem;border:1px solid #e2e8f0;border-radius:8px}figure img{max-width:100%;height:auto;display:block}figcaption{margin-top:.5rem;font-size:.9rem;color:#475569}table{border-collapse:collapse;width:100%;margin:1rem 0 2rem;font-size:.88rem}th,td{border:1px solid #cbd5e1;padding:.4rem .6rem;text-align:left}th{background:#f8fafc}</style>
+</head>
+<body>
+<h1>Vélo'v ML Prediction — Extracted Figures and Tables</h1>
+<h2>01_test_2025_summary.csv (cell 16)</h2>
+<table><thead><tr><th>index</th><th>capacity</th><th>bikes_mechanical</th><th>bikes_electric</th><th>altitude_m</th><th>temp</th><th>rain</th></tr></thead><tbody>
+<tr><td>count</td><td>100000.00</td><td>100000.00</td><td>100000.00</td><td>98813.00</td><td>99995.00</td><td>99995.00</td></tr>
+<tr><td>mean</td><td>21.19</td><td>4.72</td><td>3.69</td><td>183.70</td><td>13.20</td><td>0.11</td></tr>
+<tr><td>std</td><td>7.46</td><td>5.17</td><td>4.35</td><td>26.38</td><td>8.35</td><td>0.54</td></tr>
+<tr><td>min</td><td>9.00</td><td>0.00</td><td>0.00</td><td>161.00</td><td>-5.70</td><td>0.00</td></tr>
+<tr><td>25%</td><td>16.00</td><td>1.00</td><td>0.00</td><td>171.00</td><td>7.40</td><td>0.00</td></tr>
+<tr><td>50%</td><td>20.00</td><td>3.00</td><td>2.00</td><td>175.00</td><td>12.50</td><td>0.00</td></tr>
+<tr><td>75%</td><td>24.00</td><td>7.00</td><td>6.00</td><td>181.00</td><td>18.70</td><td>0.00</td></tr>
+<tr><td>max</td><td>145.00</td><td>49.00</td><td>34.00</td><td>284.00</td><td>39.40</td><td>14.90</td></tr>
+</tbody></table>
+<figure><img src="figures/01_network_map.png" alt="01_network_map.png"><figcaption>01_network_map.png (cell 17)</figcaption></figure>
+<figure><img src="figures/02_altitude_and_truck_rebalancing.png" alt="02_altitude_and_truck_rebalancing.png"><figcaption>02_altitude_and_truck_rebalancing.png (cell 18)</figcaption></figure>
+<figure><img src="figures/03_24h_profile.png" alt="03_24h_profile.png"><figcaption>03_24h_profile.png (cell 19)</figcaption></figure>
+<figure><img src="figures/04_station_states_2023_2024_vs_2025.png" alt="04_station_states_2023_2024_vs_2025.png"><figcaption>04_station_states_2023_2024_vs_2025.png (cell 20)</figcaption></figure>
+<h2>02_station_clusters_means.csv (cell 23)</h2>
+<table><thead><tr><th>cluster</th><th>capacity</th><th>bikes_mechanical</th><th>bikes_electric</th><th>altitude_m</th></tr></thead><tbody>
+<tr><td>0</td><td>16.55</td><td>2.87</td><td>0.75</td><td>254.820007</td></tr>
+<tr><td>1</td><td>45.51</td><td>9.36</td><td>9.56</td><td>171.330002</td></tr>
+<tr><td>2</td><td>24.15</td><td>6.27</td><td>5.68</td><td>173.610001</td></tr>
+<tr><td>3</td><td>17.39</td><td>3.69</td><td>3.00</td><td>176.800003</td></tr>
+</tbody></table>
+<figure><img src="figures/05_station_clusters_and_elbow.png" alt="05_station_clusters_and_elbow.png"><figcaption>05_station_clusters_and_elbow.png (cell 24)</figcaption></figure>
+<h2>03_step1_baselines.csv (cell 29)</h2>
+<table><thead><tr><th>index</th><th>Target</th><th>Model</th><th>MAE</th><th>RMSE</th><th>R2</th><th>Ratio_std</th></tr></thead><tbody>
+<tr><td>0</td><td>Mechanical</td><td>1. Ridge</td><td>3.877</td><td>4.952</td><td>0.081</td><td>0.35</td></tr>
+<tr><td>1</td><td>Mechanical</td><td>2. KNN (15k)</td><td>3.747</td><td>4.804</td><td>0.135</td><td>0.40</td></tr>
+<tr><td>2</td><td>Mechanical</td><td>3. HistGB (base)</td><td>3.827</td><td>4.790</td><td>0.140</td><td>0.32</td></tr>
+<tr><td>3</td><td>Electric</td><td>1. Ridge</td><td>4.043</td><td>4.934</td><td>-0.287</td><td>0.41</td></tr>
+<tr><td>4</td><td>Electric</td><td>2. KNN (15k)</td><td>3.714</td><td>4.761</td><td>-0.198</td><td>0.51</td></tr>
+<tr><td>5</td><td>Electric</td><td>3. HistGB (base)</td><td>3.892</td><td>4.749</td><td>-0.192</td><td>0.39</td></tr>
+</tbody></table>
+<h2>04_step2_d1_models.csv (cell 32)</h2>
+<table><thead><tr><th>index</th><th>Target</th><th>Model</th><th>MAE</th><th>RMSE</th><th>R2</th><th>Ratio_std</th></tr></thead><tbody>
+<tr><td>0</td><td>Mechanical</td><td>4. HistGB (history)</td><td>2.704</td><td>3.844</td><td>0.446</td><td>0.71</td></tr>
+<tr><td>1</td><td>Mechanical</td><td>5. HistGB D+1 Poisson</td><td>2.769</td><td>3.802</td><td>0.458</td><td>0.66</td></tr>
+<tr><td>2</td><td>Mechanical</td><td>6. LightGBM D+1 Tweedie</td><td>2.722</td><td>3.758</td><td>0.471</td><td>0.65</td></tr>
+<tr><td>3</td><td>Electric</td><td>4. HistGB (history)</td><td>2.586</td><td>3.703</td><td>0.275</td><td>0.64</td></tr>
+<tr><td>4</td><td>Electric</td><td>5. HistGB D+1 Poisson</td><td>2.589</td><td>3.571</td><td>0.326</td><td>0.62</td></tr>
+<tr><td>5</td><td>Electric</td><td>6. LightGBM D+1 Tweedie</td><td>2.646</td><td>3.695</td><td>0.278</td><td>0.62</td></tr>
+</tbody></table>
+<h2>05_all_9_models_scoreboard.csv (cell 35)</h2>
+<table><thead><tr><th>index</th><th>Target</th><th>Model</th><th>MAE</th><th>RMSE</th><th>R2</th><th>Ratio_std</th></tr></thead><tbody>
+<tr><td>0</td><td>Electric</td><td>1. Ridge</td><td>4.043</td><td>4.934</td><td>-0.287</td><td>0.41</td></tr>
+<tr><td>1</td><td>Electric</td><td>2. KNN (15k)</td><td>3.714</td><td>4.761</td><td>-0.198</td><td>0.51</td></tr>
+<tr><td>2</td><td>Electric</td><td>3. HistGB (base)</td><td>3.892</td><td>4.749</td><td>-0.192</td><td>0.39</td></tr>
+<tr><td>3</td><td>Electric</td><td>4. HistGB (history)</td><td>2.586</td><td>3.703</td><td>0.275</td><td>0.64</td></tr>
+<tr><td>4</td><td>Electric</td><td>5. HistGB D+1 Poisson</td><td>2.589</td><td>3.571</td><td>0.326</td><td>0.62</td></tr>
+<tr><td>5</td><td>Electric</td><td>6. LightGBM D+1 Tweedie</td><td>2.646</td><td>3.695</td><td>0.278</td><td>0.62</td></tr>
+<tr><td>6</td><td>Electric</td><td>7. Persistence (30m)</td><td>0.793</td><td>1.464</td><td>0.887</td><td>1.00</td></tr>
+<tr><td>7</td><td>Electric</td><td>8. HistGB 30m</td><td>0.879</td><td>1.446</td><td>0.890</td><td>0.94</td></tr>
+<tr><td>8</td><td>Electric</td><td>9. LightGBM 30m Δy</td><td>0.821</td><td>1.367</td><td>0.901</td><td>0.97</td></tr>
+<tr><td>9</td><td>Mechanical</td><td>1. Ridge</td><td>3.877</td><td>4.952</td><td>0.081</td><td>0.35</td></tr>
+<tr><td>10</td><td>Mechanical</td><td>2. KNN (15k)</td><td>3.747</td><td>4.804</td><td>0.135</td><td>0.40</td></tr>
+<tr><td>11</td><td>Mechanical</td><td>3. HistGB (base)</td><td>3.827</td><td>4.790</td><td>0.140</td><td>0.32</td></tr>
+<tr><td>12</td><td>Mechanical</td><td>4. HistGB (history)</td><td>2.704</td><td>3.844</td><td>0.446</td><td>0.71</td></tr>
+<tr><td>13</td><td>Mechanical</td><td>5. HistGB D+1 Poisson</td><td>2.769</td><td>3.802</td><td>0.458</td><td>0.66</td></tr>
+<tr><td>14</td><td>Mechanical</td><td>6. LightGBM D+1 Tweedie</td><td>2.722</td><td>3.758</td><td>0.471</td><td>0.65</td></tr>
+<tr><td>15</td><td>Mechanical</td><td>7. Persistence (30m)</td><td>0.807</td><td>1.616</td><td>0.902</td><td>1.00</td></tr>
+<tr><td>16</td><td>Mechanical</td><td>8. HistGB 30m</td><td>0.902</td><td>1.531</td><td>0.912</td><td>0.94</td></tr>
+<tr><td>17</td><td>Mechanical</td><td>9. LightGBM 30m Δy</td><td>0.848</td><td>1.443</td><td>0.922</td><td>0.95</td></tr>
+</tbody></table>
+<h2>06_30m_vs_persistence.csv (cell 35)</h2>
+<table><thead><tr><th>index</th><th>Target</th><th>MAE persistence</th><th>MAE 30m Δy</th><th>RMSE persistence</th><th>RMSE 30m Δy</th><th>RMSE gain (%)</th><th>R2 30m Δy</th><th>Right direction (%)</th></tr></thead><tbody>
+<tr><td>0</td><td>Mechanical</td><td>0.806</td><td>0.846</td><td>1.613</td><td>1.439</td><td>10.76</td><td>0.922</td><td>69.0</td></tr>
+<tr><td>1</td><td>Electric</td><td>0.792</td><td>0.820</td><td>1.461</td><td>1.364</td><td>6.62</td><td>0.902</td><td>67.0</td></tr>
+</tbody></table>
+<figure><img src="figures/06_hyperparameter_grid_and_learning_curve.png" alt="06_hyperparameter_grid_and_learning_curve.png"><figcaption>06_hyperparameter_grid_and_learning_curve.png (cell 37)</figcaption></figure>
+<figure><img src="figures/07_mae_and_r2_by_model.png" alt="07_mae_and_r2_by_model.png"><figcaption>07_mae_and_r2_by_model.png (cell 40)</figcaption></figure>
+<figure><img src="figures/08_predicted_vs_observed_and_errors.png" alt="08_predicted_vs_observed_and_errors.png"><figcaption>08_predicted_vs_observed_and_errors.png (cell 41)</figcaption></figure>
+<figure><img src="figures/09_hourly_mae_mechanical.png" alt="09_hourly_mae_mechanical.png"><figcaption>09_hourly_mae_mechanical.png (cell 42)</figcaption></figure>
+<figure><img src="figures/10_top_12_features.png" alt="10_top_12_features.png"><figcaption>10_top_12_features.png (cell 43)</figcaption></figure>
+<figure><img src="figures/11_partial_dependence_d1.png" alt="11_partial_dependence_d1.png"><figcaption>11_partial_dependence_d1.png (cell 44)</figcaption></figure>
+<h2>07_partial_dependence_summary.csv (cell 44)</h2>
+<table><thead><tr><th>index</th><th>Variable</th><th>Target</th><th>Min</th><th>Max</th><th>Range (bikes)</th><th>Max at</th><th>Min at</th></tr></thead><tbody>
+<tr><td>0</td><td>Hour</td><td>Mechanical</td><td>4.57</td><td>4.61</td><td>0.03</td><td>11.0</td><td>5.0</td></tr>
+<tr><td>1</td><td>Hour</td><td>Electric</td><td>3.53</td><td>3.57</td><td>0.04</td><td>18.5</td><td>3.5</td></tr>
+<tr><td>2</td><td>Day of year</td><td>Mechanical</td><td>4.38</td><td>4.90</td><td>0.52</td><td>91.0</td><td>276.0</td></tr>
+<tr><td>3</td><td>Day of year</td><td>Electric</td><td>3.40</td><td>3.67</td><td>0.27</td><td>11.0</td><td>1.0</td></tr>
+<tr><td>4</td><td>Temperature</td><td>Mechanical</td><td>4.58</td><td>4.60</td><td>0.02</td><td>8.9</td><td>19.7</td></tr>
+<tr><td>5</td><td>Temperature</td><td>Electric</td><td>3.53</td><td>3.60</td><td>0.06</td><td>30.5</td><td>5.3</td></tr>
+</tbody></table>
+<figure><img src="figures/12_spatial_knn_mae_rmse.png" alt="12_spatial_knn_mae_rmse.png"><figcaption>12_spatial_knn_mae_rmse.png (cell 47)</figcaption></figure>
+<h2>08_spatial_knn_standalone.csv (cell 47)</h2>
+<table><thead><tr><th>index</th><th>Horizon</th><th>Neighbors (n)</th><th>MAE</th><th>RMSE</th><th>R2</th></tr></thead><tbody>
+<tr><td>0</td><td>30 min</td><td>1</td><td>3.639</td><td>5.347</td><td>-0.075</td></tr>
+<tr><td>1</td><td>30 min</td><td>3</td><td>3.121</td><td>4.413</td><td>0.268</td></tr>
+<tr><td>2</td><td>30 min</td><td>5</td><td>3.046</td><td>4.225</td><td>0.329</td></tr>
+<tr><td>3</td><td>30 min</td><td>10</td><td>3.060</td><td>4.149</td><td>0.353</td></tr>
+<tr><td>4</td><td>1 h</td><td>1</td><td>3.696</td><td>5.417</td><td>-0.104</td></tr>
+<tr><td>5</td><td>1 h</td><td>3</td><td>3.178</td><td>4.492</td><td>0.240</td></tr>
+<tr><td>6</td><td>1 h</td><td>5</td><td>3.094</td><td>4.292</td><td>0.307</td></tr>
+<tr><td>7</td><td>1 h</td><td>10</td><td>3.103</td><td>4.207</td><td>0.334</td></tr>
+</tbody></table>
+<h2>09_30m_1h_knn_comparison.csv (cell 48)</h2>
+<table><thead><tr><th>index</th><th>Horizon</th><th>Model</th><th>MAE</th><th>RMSE</th><th>RMSE gain (%)</th><th>R2</th><th>Right direction (%)</th></tr></thead><tbody>
+<tr><td>0</td><td>30 min</td><td>1. Persistence</td><td>0.808</td><td>1.614</td><td>0.00</td><td>0.902</td><td>NaN</td></tr>
+<tr><td>1</td><td>30 min</td><td>2. Spatial KNN (n=10)</td><td>3.060</td><td>4.149</td><td>-157.10</td><td>0.353</td><td>60.5</td></tr>
+<tr><td>2</td><td>30 min</td><td>3. LightGBM Δy</td><td>0.847</td><td>1.440</td><td>10.76</td><td>0.922</td><td>69.0</td></tr>
+<tr><td>3</td><td>30 min</td><td>4. LightGBM Δy + KNN</td><td>0.845</td><td>1.437</td><td>10.98</td><td>0.922</td><td>69.2</td></tr>
+<tr><td>4</td><td>1 h</td><td>1. Persistence</td><td>1.224</td><td>2.295</td><td>0.00</td><td>0.802</td><td>NaN</td></tr>
+<tr><td>5</td><td>1 h</td><td>2. Spatial KNN (n=10)</td><td>3.103</td><td>4.207</td><td>-83.35</td><td>0.334</td><td>62.3</td></tr>
+<tr><td>6</td><td>1 h</td><td>3. LightGBM Δy</td><td>1.194</td><td>1.942</td><td>15.36</td><td>0.858</td><td>70.1</td></tr>
+<tr><td>7</td><td>1 h</td><td>4. LightGBM Δy + KNN</td><td>1.186</td><td>1.931</td><td>15.83</td><td>0.860</td><td>70.4</td></tr>
+</tbody></table>
+<figure><img src="figures/13_30m_vs_1h_comparison.png" alt="13_30m_vs_1h_comparison.png"><figcaption>13_30m_vs_1h_comparison.png (cell 49)</figcaption></figure>
+<h2>10_improvement_levers_before_after.csv (cell 52)</h2>
+<table><thead><tr><th>index</th><th>Target</th><th>Horizon</th><th>Version</th><th>MAE</th><th>RMSE</th><th>R2</th></tr></thead><tbody>
+<tr><td>0</td><td>Mechanical</td><td>D+1</td><td>Before (Tweedie)</td><td>2.722</td><td>3.758</td><td>0.471</td></tr>
+<tr><td>1</td><td>Mechanical</td><td>D+1</td><td>After (rate, cyclic, ctx)</td><td>2.756</td><td>3.769</td><td>0.468</td></tr>
+<tr><td>2</td><td>Mechanical</td><td>30 min</td><td>Before (base Δy)</td><td>0.846</td><td>1.439</td><td>0.922</td></tr>
+<tr><td>3</td><td>Mechanical</td><td>30 min</td><td>After (KNN, cyclic, hurdle)</td><td>0.811</td><td>1.437</td><td>0.923</td></tr>
+<tr><td>4</td><td>Mechanical</td><td>1 h</td><td>Before (base Δy)</td><td>1.193</td><td>1.941</td><td>0.859</td></tr>
+<tr><td>5</td><td>Mechanical</td><td>1 h</td><td>After (KNN, cyclic, hurdle)</td><td>1.148</td><td>1.920</td><td>0.862</td></tr>
+<tr><td>6</td><td>Electric</td><td>D+1</td><td>Before (Tweedie)</td><td>2.646</td><td>3.695</td><td>0.278</td></tr>
+<tr><td>7</td><td>Electric</td><td>D+1</td><td>After (rate, cyclic, ctx)</td><td>2.639</td><td>3.606</td><td>0.313</td></tr>
+<tr><td>8</td><td>Electric</td><td>30 min</td><td>Before (base Δy)</td><td>0.820</td><td>1.364</td><td>0.902</td></tr>
+<tr><td>9</td><td>Electric</td><td>30 min</td><td>After (KNN, cyclic, hurdle)</td><td>0.799</td><td>1.377</td><td>0.900</td></tr>
+<tr><td>10</td><td>Electric</td><td>1 h</td><td>Before (base Δy)</td><td>1.142</td><td>1.815</td><td>0.826</td></tr>
+<tr><td>11</td><td>Electric</td><td>1 h</td><td>After (KNN, cyclic, hurdle)</td><td>1.119</td><td>1.829</td><td>0.823</td></tr>
+</tbody></table>
+<h2>11_quarterly_rolling_retraining.csv (cell 53)</h2>
+<table><thead><tr><th>index</th><th>Quarter 2025</th><th>Training window (12 months)</th><th>MAE frozen 2024</th><th>MAE rolling</th><th>R2 frozen 2024</th><th>R2 rolling</th></tr></thead><tbody>
+<tr><td>0</td><td>Q1 2025</td><td>2024-01 -&gt; 2024-12</td><td>2.452</td><td>2.487</td><td>0.418</td><td>0.406</td></tr>
+<tr><td>1</td><td>Q2 2025</td><td>2024-04 -&gt; 2025-03</td><td>2.702</td><td>2.422</td><td>0.284</td><td>0.445</td></tr>
+<tr><td>2</td><td>Q3 2025</td><td>2024-07 -&gt; 2025-06</td><td>2.654</td><td>2.226</td><td>0.287</td><td>0.499</td></tr>
+<tr><td>3</td><td>Q4 2025</td><td>2024-10 -&gt; 2025-09</td><td>2.742</td><td>2.268</td><td>0.251</td><td>0.480</td></tr>
+</tbody></table>
+<figure><img src="figures/14_rolling_retraining_and_r2_before_after.png" alt="14_rolling_retraining_and_r2_before_after.png"><figcaption>14_rolling_retraining_and_r2_before_after.png (cell 53)</figcaption></figure>
+<h2>12_shock_filtering_ablation.csv (cell 56)</h2>
+<table><thead><tr><th>index</th><th>Horizon (mech.)</th><th>Training</th><th>MAE all 2025</th><th>RMSE all 2025</th><th>R2 all 2025</th><th>MAE outside shocks</th></tr></thead><tbody>
+<tr><td>0</td><td>D+1</td><td>With shocks</td><td>2.722</td><td>3.758</td><td>0.471</td><td>2.691</td></tr>
+<tr><td>1</td><td>D+1</td><td>No shocks (solal3105)</td><td>2.705</td><td>3.757</td><td>0.471</td><td>2.671</td></tr>
+<tr><td>2</td><td>30 min</td><td>With shocks</td><td>0.846</td><td>1.439</td><td>0.922</td><td>0.726</td></tr>
+<tr><td>3</td><td>30 min</td><td>No shocks (solal3105)</td><td>0.830</td><td>1.454</td><td>0.921</td><td>0.703</td></tr>
+</tbody></table>
+<figure><img src="figures/15_best_worst_10_stations_mae.png" alt="15_best_worst_10_stations_mae.png"><figcaption>15_best_worst_10_stations_mae.png (cell 57)</figcaption></figure>
+<figure><img src="figures/16_station_mae_map.png" alt="16_station_mae_map.png"><figcaption>16_station_mae_map.png (cell 57)</figcaption></figure>
+<h2>13_classifiers_3_states.csv (cell 60)</h2>
+<table><thead><tr><th>index</th><th>Classifier (mechanical)</th><th>Accuracy</th><th>Recall empty (0)</th><th>Macro F1</th></tr></thead><tbody>
+<tr><td>0</td><td>1. Logistic reg.</td><td>0.5220</td><td>0.3583</td><td>0.392</td></tr>
+<tr><td>1</td><td>2. KNN (15k)</td><td>0.4994</td><td>0.2445</td><td>0.425</td></tr>
+<tr><td>2</td><td>3. HistGBClassifier</td><td>0.6122</td><td>0.6373</td><td>0.593</td></tr>
+<tr><td>3</td><td>4. LGBMClassifier D+1</td><td>0.6122</td><td>0.6481</td><td>0.593</td></tr>
+</tbody></table>
+<figure><img src="figures/17_confusion_matrix_3_classes.png" alt="17_confusion_matrix_3_classes.png"><figcaption>17_confusion_matrix_3_classes.png (cell 60)</figcaption></figure>
+<figure><img src="figures/18_confusion_matrix_5_classes.png" alt="18_confusion_matrix_5_classes.png"><figcaption>18_confusion_matrix_5_classes.png (cell 62)</figcaption></figure>
+<h2>14_predict_velov_sample.csv (cell 65)</h2>
+<table><thead><tr><th>index</th><th>station_id</th><th>station</th><th>capacity</th><th>bikes_mechanical</th><th>mech_pred</th><th>mech_state</th><th>bikes_electric</th><th>elec_pred</th><th>elec_state</th></tr></thead><tbody>
+<tr><td>13671</td><td>10002</td><td>INSA</td><td>55.0</td><td>21.0</td><td>17.9</td><td>Available</td><td>13.0</td><td>9.2</td><td>Available</td></tr>
+<tr><td>1658</td><td>2018</td><td>Hôtel Dieu / Pont de la Guillotière</td><td>50.0</td><td>0.0</td><td>9.0</td><td>Available</td><td>0.0</td><td>6.0</td><td>Available</td></tr>
+<tr><td>75</td><td>1002</td><td>Opéra</td><td>41.0</td><td>4.0</td><td>6.0</td><td>Low</td><td>0.0</td><td>4.1</td><td>Low</td></tr>
+<tr><td>13143</td><td>9033</td><td>Gorge de Loup</td><td>40.0</td><td>23.0</td><td>5.1</td><td>Available</td><td>11.0</td><td>6.2</td><td>Available</td></tr>
+<tr><td>9922</td><td>7035</td><td>Marseille / Université</td><td>40.0</td><td>14.0</td><td>12.5</td><td>Available</td><td>7.0</td><td>5.6</td><td>Available</td></tr>
+<tr><td>987</td><td>2002</td><td>Bellecour / St Exupéry</td><td>40.0</td><td>0.0</td><td>6.1</td><td>Available</td><td>0.0</td><td>4.1</td><td>Low</td></tr>
+<tr><td>2282</td><td>2037</td><td>Place des Archives</td><td>40.0</td><td>8.0</td><td>11.0</td><td>Available</td><td>4.0</td><td>6.1</td><td>Available</td></tr>
+<tr><td>3002</td><td>3014</td><td>Part-Dieu / Pompidou</td><td>40.0</td><td>17.0</td><td>16.8</td><td>Available</td><td>6.0</td><td>10.9</td><td>Available</td></tr>
+<tr><td>7162</td><td>6002</td><td>Porte des Enfants du Rhône</td><td>40.0</td><td>19.0</td><td>5.7</td><td>Available</td><td>10.0</td><td>2.5</td><td>Low</td></tr>
+<tr><td>18269</td><td>20001</td><td>Oullins - Gare</td><td>40.0</td><td>12.0</td><td>7.2</td><td>Available</td><td>15.0</td><td>20.5</td><td>Available</td></tr>
+</tbody></table>
+<figure><img src="figures/19_part_dieu_24h_forecast.png" alt="19_part_dieu_24h_forecast.png"><figcaption>19_part_dieu_24h_forecast.png (cell 66)</figcaption></figure>
+<figure><img src="figures/20_trip_map_massena_debourg.png" alt="20_trip_map_massena_debourg.png"><figcaption>20_trip_map_massena_debourg.png (cell 69)</figcaption></figure>
+<h2>15_trip_plan_massena_debourg.csv (cell 69)</h2>
+<table><thead><tr><th>index</th><th>Step</th><th>Resource</th><th>LightGBM D+1</th><th>LightGBM 30m Δy</th><th>Observed</th><th>Verdict D+1</th><th>Verdict 30m</th><th>Verdict observed</th></tr></thead><tbody>
+<tr><td>0</td><td>1. Pick up (Masséna, 08:30)</td><td>Total bikes (/ 27)</td><td>3.7</td><td>2.3</td><td>0</td><td>RISKY</td><td>RISKY</td><td>NO</td></tr>
+<tr><td>1</td><td>2. Return (Debourg, 09:00)</td><td>Free docks (/ 20)</td><td>13.7</td><td>16.1</td><td>7</td><td>YES</td><td>YES</td><td>YES</td></tr>
+</tbody></table>
+</body>
+</html>

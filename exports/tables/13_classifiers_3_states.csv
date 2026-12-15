@@ -1,0 +1,5 @@
+index,Classifier (mechanical),Accuracy,Recall empty (0),Macro F1
+0,1. Logistic reg.,0.5220,0.3583,0.392
+1,2. KNN (15k),0.4994,0.2445,0.425
+2,3. HistGBClassifier,0.6122,0.6373,0.593
+3,4. LGBMClassifier D+1,0.6122,0.6481,0.593

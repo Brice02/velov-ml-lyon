@@ -1,0 +1,7 @@
+index,Target,Model,MAE,RMSE,R2,Ratio_std
+0,Mechanical,1. Ridge,3.877,4.952,0.081,0.35
+1,Mechanical,2. KNN (15k),3.747,4.804,0.135,0.40
+2,Mechanical,3. HistGB (base),3.827,4.790,0.140,0.32
+3,Electric,1. Ridge,4.043,4.934,-0.287,0.41
+4,Electric,2. KNN (15k),3.714,4.761,-0.198,0.51
+5,Electric,3. HistGB (base),3.892,4.749,-0.192,0.39

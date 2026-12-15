@@ -1,0 +1,13 @@
+index,Target,Horizon,Version,MAE,RMSE,R2
+0,Mechanical,D+1,Before (Tweedie),2.722,3.758,0.471
+1,Mechanical,D+1,"After (rate, cyclic, ctx)",2.756,3.769,0.468
+2,Mechanical,30 min,Before (base Δy),0.846,1.439,0.922
+3,Mechanical,30 min,"After (KNN, cyclic, hurdle)",0.811,1.437,0.923
+4,Mechanical,1 h,Before (base Δy),1.193,1.941,0.859
+5,Mechanical,1 h,"After (KNN, cyclic, hurdle)",1.148,1.920,0.862
+6,Electric,D+1,Before (Tweedie),2.646,3.695,0.278
+7,Electric,D+1,"After (rate, cyclic, ctx)",2.639,3.606,0.313
+8,Electric,30 min,Before (base Δy),0.820,1.364,0.902
+9,Electric,30 min,"After (KNN, cyclic, hurdle)",0.799,1.377,0.900
+10,Electric,1 h,Before (base Δy),1.142,1.815,0.826
+11,Electric,1 h,"After (KNN, cyclic, hurdle)",1.119,1.829,0.823

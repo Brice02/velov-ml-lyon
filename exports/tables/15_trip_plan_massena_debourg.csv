@@ -1,0 +1,3 @@
+index,Step,Resource,LightGBM D+1,LightGBM 30m Δy,Observed,Verdict D+1,Verdict 30m,Verdict observed
+0,"1. Pick up (Masséna, 08:30)",Total bikes (/ 27),3.7,2.3,0,RISKY,RISKY,NO
+1,"2. Return (Debourg, 09:00)",Free docks (/ 20),13.7,16.1,7,YES,YES,YES
