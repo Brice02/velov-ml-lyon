@@ -1,0 +1,9 @@
+index,Horizon,Model,MAE,RMSE,RMSE gain (%),R2,Right direction (%)
+0,H-30 (30 min),1. Naive persistence,0.808,1.614,0.00,0.902,NaN
+1,H-30 (30 min),2. Spatial KNN alone (n=10),3.060,4.149,-157.10,0.353,60.5
+2,H-30 (30 min),3. LightGBM Δy (base),0.847,1.440,10.76,0.922,69.0
+3,H-30 (30 min),4. LightGBM Δy + spatial KNN,0.845,1.437,10.98,0.922,69.2
+4,H-1h (60 min),1. Naive persistence,1.224,2.295,0.00,0.802,NaN
+5,H-1h (60 min),2. Spatial KNN alone (n=10),3.103,4.207,-83.35,0.334,62.3
+6,H-1h (60 min),3. LightGBM Δy (base),1.194,1.942,15.36,0.858,70.1
+7,H-1h (60 min),4. LightGBM Δy + spatial KNN,1.186,1.931,15.83,0.860,70.4

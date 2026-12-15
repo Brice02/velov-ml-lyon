@@ -1,5 +1,0 @@
-index,Horizon (mech.),Training,MAE all 2025,RMSE all 2025,R2 all 2025,MAE outside shocks
-0,D+1,With shocks,2.722,3.758,0.471,2.691
-1,D+1,No shocks (solal3105),2.705,3.757,0.471,2.671
-2,30 min,With shocks,0.846,1.439,0.922,0.726
-3,30 min,No shocks (solal3105),0.830,1.454,0.921,0.703

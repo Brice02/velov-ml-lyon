@@ -1,4 +1,4 @@
-index,station_id,station,capacity,bikes_mechanical,mech_pred,mech_state,bikes_electric,elec_pred,elec_state
+index,station_id,nom,capacity,bikes_mechanical,mech_pred,mech_state,bikes_electric,elec_pred,elec_state
 13671,10002,INSA,55.0,21.0,17.9,Available,13.0,9.2,Available
 1658,2018,Hôtel Dieu / Pont de la Guillotière,50.0,0.0,9.0,Available,0.0,6.0,Available
 75,1002,Opéra,41.0,4.0,6.0,Low,0.0,4.1,Low

@@ -1,9 +1,0 @@
-index,Horizon,Model,MAE,RMSE,RMSE gain (%),R2,Right direction (%)
-0,30 min,1. Persistence,0.808,1.614,0.00,0.902,NaN
-1,30 min,2. Spatial KNN (n=10),3.060,4.149,-157.10,0.353,60.5
-2,30 min,3. LightGBM Δy,0.847,1.440,10.76,0.922,69.0
-3,30 min,4. LightGBM Δy + KNN,0.845,1.437,10.98,0.922,69.2
-4,1 h,1. Persistence,1.224,2.295,0.00,0.802,NaN
-5,1 h,2. Spatial KNN (n=10),3.103,4.207,-83.35,0.334,62.3
-6,1 h,3. LightGBM Δy,1.194,1.942,15.36,0.858,70.1
-7,1 h,4. LightGBM Δy + KNN,1.186,1.931,15.83,0.860,70.4

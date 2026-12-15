@@ -1,4 +1,4 @@
-cluster,capacity,bikes_mechanical,bikes_electric,altitude_m
+groupe,capacity,bikes_mechanical,bikes_electric,altitude_m
 0,16.55,2.87,0.75,254.820007
 1,45.51,9.36,9.56,171.330002
 2,24.15,6.27,5.68,173.610001

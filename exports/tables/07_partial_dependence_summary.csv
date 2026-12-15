@@ -1,7 +1,0 @@
-index,Variable,Target,Min,Max,Range (bikes),Max at,Min at
-0,Hour,Mechanical,4.57,4.61,0.03,11.0,5.0
-1,Hour,Electric,3.53,3.57,0.04,18.5,3.5
-2,Day of year,Mechanical,4.38,4.90,0.52,91.0,276.0
-3,Day of year,Electric,3.40,3.67,0.27,11.0,1.0
-4,Temperature,Mechanical,4.58,4.60,0.02,8.9,19.7
-5,Temperature,Electric,3.53,3.60,0.06,30.5,5.3

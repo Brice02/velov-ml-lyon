@@ -1,7 +1,7 @@
 index,Target,Model,MAE,RMSE,R2,Ratio_std
-0,Mechanical,4. HistGB (history),2.704,3.844,0.446,0.71
-1,Mechanical,5. HistGB D+1 Poisson,2.769,3.802,0.458,0.66
-2,Mechanical,6. LightGBM D+1 Tweedie,2.722,3.758,0.471,0.65
-3,Electric,4. HistGB (history),2.586,3.703,0.275,0.64
-4,Electric,5. HistGB D+1 Poisson,2.589,3.571,0.326,0.62
-5,Electric,6. LightGBM D+1 Tweedie,2.646,3.695,0.278,0.62
+0,Mechanical,4. HistGB (history + roll7d),2.704,3.844,0.446,0.71
+1,Mechanical,"5. HistGB D+1 Poisson (150k, 120 st.)",2.769,3.802,0.458,0.66
+2,Mechanical,"6. LightGBM D+1 Tweedie (1M, 423 st.)",2.722,3.758,0.471,0.65
+3,Electric,4. HistGB (history + roll7d),2.586,3.703,0.275,0.64
+4,Electric,"5. HistGB D+1 Poisson (150k, 120 st.)",2.589,3.571,0.326,0.62
+5,Electric,"6. LightGBM D+1 Tweedie (1M, 423 st.)",2.646,3.695,0.278,0.62
