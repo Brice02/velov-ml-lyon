@@ -1,9 +1,14 @@
 # Données locales volumineuses et caches générés
 data_hf/
 data_5min/
-web_cache/
+web_cache/*
 *.parquet
 *.joblib
+!web_cache/modeles.joblib
+!web_cache/live_profiles.parquet
+!web_cache/live_station_stats.parquet
+!web_cache/stations_enriched.parquet
+!web_cache/stations_meta.json
 
 # Python & Jupyter
 __pycache__/

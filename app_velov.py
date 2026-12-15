@@ -7,6 +7,7 @@ import gc
 import json
 import math
 import mimetypes
+import os
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -1357,7 +1358,8 @@ def make_handler(state: VelovAppState):
             if parsed.path.startswith("/ofm/"):
                 sub = unquote(parsed.path[len("/ofm/"):])
                 host_hdr = self.headers.get("Host") or "127.0.0.1:8000"
-                status, ctype, data = state.tile_proxy.get_ofm_asset(sub, host_hdr)
+                proto = (self.headers.get("X-Forwarded-Proto") or "http").split(",")[0].strip()
+                status, ctype, data = state.tile_proxy.get_ofm_asset(sub, host_hdr, scheme=proto)
                 if status == 200 and data is not None:
                     self._send_bytes(200, ctype, data, "public, max-age=86400")
                     return
@@ -1476,7 +1478,17 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Site web local comparant 4 modèles Vélo'v Lyon")
     parser.add_argument("--prepare", action="store_true", help="Construit uniquement le cache web_cache/ puis quitte")
     parser.add_argument("--force", action="store_true", help="Reconstruit le cache web_cache/")
-    parser.add_argument("--port", type=int, default=8000, help="Port HTTP d'écoute (défaut: 8000)")
+    parser.add_argument(
+        "--host",
+        default=os.environ.get("HOST", "0.0.0.0" if os.environ.get("PORT") else "127.0.0.1"),
+        help="Adresse IP d'écoute (défaut: 0.0.0.0 si PORT est défini, sinon 127.0.0.1)",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=int(os.environ.get("PORT", "8000")),
+        help="Port HTTP d'écoute (défaut: PORT ou 8000)",
+    )
     args = parser.parse_args()
 
     prepare_cache(force=args.force)
@@ -1484,8 +1496,8 @@ def main() -> None:
         return
 
     state = VelovAppState()
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(state))
-    print(f"Serveur Vélo'v multi-modèles démarré sur http://127.0.0.1:{args.port}", flush=True)
+    server = ThreadingHTTPServer((args.host, args.port), make_handler(state))
+    print(f"Serveur Vélo'v multi-modèles démarré sur http://{args.host}:{args.port}", flush=True)
     server.serve_forever()
 
 

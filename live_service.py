@@ -195,7 +195,7 @@ class TileProxy:
         except Exception:
             return 502, None
 
-    def get_ofm_asset(self, raw_subpath: str, host_header: str) -> tuple[int, str, bytes | None]:
+    def get_ofm_asset(self, raw_subpath: str, host_header: str, scheme: str = "http") -> tuple[int, str, bytes | None]:
         """Proxy avec cache local pour OpenFreeMap (styles JSON, planet TileJSON, polices PBF, tuiles MVT)."""
         clean = raw_subpath.lstrip("/")
         if not clean or ".." in clean.split("/"):
@@ -228,7 +228,7 @@ class TileProxy:
 
         is_json = cache_rel.endswith(".json")
         if is_json:
-            proxy_base = f"http://{host_header}/ofm".encode("utf-8")
+            proxy_base = f"{scheme}://{host_header}/ofm".encode("utf-8")
             data = data.replace(OFM_ORIGIN.encode("utf-8"), proxy_base)
             return 200, "application/json; charset=utf-8", data
         if cache_rel.endswith(".pbf"):

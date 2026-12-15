@@ -1,0 +1,9 @@
+data_hf
+data_5min
+exports
+*.ipynb
+.git
+__pycache__
+web_cache/test_2025.parquet
+web_cache/tiles
+.DS_Store
